@@ -1,0 +1,381 @@
+{
+  "schemaVersion": "0.1",
+  "collectedAt": "2026-12-01T11:22:56.554Z",
+  "host": "ACCEPTANCE-NODE-01",
+  "simulated": false,
+  "evidenceKind": "target_controlplane_restart_probe",
+  "modelExecuted": false,
+  "productionServiceTouched": false,
+  "status": "PASS",
+  "matrix": [
+    {
+      "id": "A27",
+      "status": "PASS"
+    }
+  ],
+  "stages": [
+    {
+      "stage": "model",
+      "stageStateSeeded": true,
+      "restartExecuted": true,
+      "realModelOrWorkerExecuted": false,
+      "seeded": {
+        "ticketId": "T-20261201-56E670F6",
+        "mandateId": "45a1be8c-b464-4f7c-b67d-b1b8a4210970",
+        "assignmentId": "0cc4611e-5d92-467f-96c6-50dd925324b9",
+        "seededState": "PREPARING",
+        "usage": {
+          "activeMs": 60000,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 901,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1001
+          }
+        },
+        "evidenceValidBefore": []
+      },
+      "expectedRecoveryState": "INTERRUPTED",
+      "afterFirst": {
+        "state": "INTERRUPTED",
+        "activeAssignmentId": null,
+        "failureReason": "Control plane restarted; unknown effects were not replayed.",
+        "usage": {
+          "activeMs": 60000,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 901,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1001
+          }
+        },
+        "evidenceValidity": [],
+        "pendingActionStates": [],
+        "events": [
+          "source_received",
+          "proposal_compiled",
+          "approved",
+          "interrupted"
+        ]
+      },
+      "afterSecond": {
+        "state": "INTERRUPTED",
+        "activeAssignmentId": null,
+        "failureReason": "Control plane restarted; unknown effects were not replayed.",
+        "usage": {
+          "activeMs": 60000,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 901,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1001
+          }
+        },
+        "evidenceValidity": [],
+        "pendingActionStates": [],
+        "events": [
+          "source_received",
+          "proposal_compiled",
+          "approved",
+          "interrupted"
+        ]
+      },
+      "accountingUnchangedAcrossRestarts": true,
+      "processRuns": {
+        "first": {
+          "stdoutSha256": "899967c2844f35d5fbdf21100ef8961d6148ba7f4ce98d43201412710c483a2d",
+          "stderrSha256": "0376a7431a37a5dd15dc2a2bf61016e6ada49389995758f6485407b823eafb8e",
+          "exitCode": null
+        },
+        "second": {
+          "stdoutSha256": "899967c2844f35d5fbdf21100ef8961d6148ba7f4ce98d43201412710c483a2d",
+          "stderrSha256": "cbafb6e8921ba28ddfb324803fb0d4eb1a3a7e333431c7c6eee854094e37637b",
+          "exitCode": null
+        }
+      }
+    },
+    {
+      "stage": "tool",
+      "stageStateSeeded": true,
+      "restartExecuted": true,
+      "realModelOrWorkerExecuted": false,
+      "seeded": {
+        "ticketId": "T-20261201-3718B804",
+        "mandateId": "12931810-b57a-445e-87ec-c0006d0e2f52",
+        "assignmentId": "7c52cda5-63be-4ad7-abec-6b9c7b280e39",
+        "seededState": "RUNNING",
+        "usage": {
+          "activeMs": 60000,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 902,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1002
+          }
+        },
+        "evidenceValidBefore": []
+      },
+      "expectedRecoveryState": "INTERRUPTED",
+      "afterFirst": {
+        "state": "INTERRUPTED",
+        "activeAssignmentId": null,
+        "failureReason": "Control plane restarted; unknown effects were not replayed.",
+        "usage": {
+          "activeMs": 60000,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 902,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1002
+          }
+        },
+        "evidenceValidity": [],
+        "pendingActionStates": [],
+        "events": [
+          "source_received",
+          "proposal_compiled",
+          "approved",
+          "tool_stage_seed",
+          "interrupted"
+        ]
+      },
+      "afterSecond": {
+        "state": "INTERRUPTED",
+        "activeAssignmentId": null,
+        "failureReason": "Control plane restarted; unknown effects were not replayed.",
+        "usage": {
+          "activeMs": 60000,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 902,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1002
+          }
+        },
+        "evidenceValidity": [],
+        "pendingActionStates": [],
+        "events": [
+          "source_received",
+          "proposal_compiled",
+          "approved",
+          "tool_stage_seed",
+          "interrupted"
+        ]
+      },
+      "accountingUnchangedAcrossRestarts": true,
+      "processRuns": {
+        "first": {
+          "stdoutSha256": "ef92ed4a8c514c12a5dc649c6b179bd5bdb40b86d3ec1b4970717245f927c6f1",
+          "stderrSha256": "bcc37ad351b7ec2d3aec34f2d9d785e107e51bf7d5947aacae397b5e5917176e",
+          "exitCode": null
+        },
+        "second": {
+          "stdoutSha256": "ef92ed4a8c514c12a5dc649c6b179bd5bdb40b86d3ec1b4970717245f927c6f1",
+          "stderrSha256": "29654944ec4a9c8b26120f49e1305b240e30ff1333ba8f293e6a38ecba0d54e7",
+          "exitCode": null
+        }
+      }
+    },
+    {
+      "stage": "wait",
+      "stageStateSeeded": true,
+      "restartExecuted": true,
+      "realModelOrWorkerExecuted": false,
+      "seeded": {
+        "ticketId": "T-20261201-0FD1229D",
+        "mandateId": "238b88e7-7650-4ba4-9879-001fbf64f5c0",
+        "assignmentId": "b7c20faa-e7b8-44da-81f4-5d9981956adf",
+        "seededState": "WAITING_USER",
+        "usage": {
+          "activeMs": 60003,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 903,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1003
+          }
+        },
+        "evidenceValidBefore": []
+      },
+      "expectedRecoveryState": "INTERRUPTED",
+      "afterFirst": {
+        "state": "INTERRUPTED",
+        "activeAssignmentId": null,
+        "failureReason": "Control plane restarted; unknown effects were not replayed.",
+        "usage": {
+          "activeMs": 60003,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 903,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1003
+          }
+        },
+        "evidenceValidity": [],
+        "pendingActionStates": [
+          "PENDING"
+        ],
+        "events": [
+          "source_received",
+          "proposal_compiled",
+          "approved",
+          "pending_action",
+          "interrupted"
+        ]
+      },
+      "afterSecond": {
+        "state": "INTERRUPTED",
+        "activeAssignmentId": null,
+        "failureReason": "Control plane restarted; unknown effects were not replayed.",
+        "usage": {
+          "activeMs": 60003,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 903,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1003
+          }
+        },
+        "evidenceValidity": [],
+        "pendingActionStates": [
+          "PENDING"
+        ],
+        "events": [
+          "source_received",
+          "proposal_compiled",
+          "approved",
+          "pending_action",
+          "interrupted"
+        ]
+      },
+      "accountingUnchangedAcrossRestarts": true,
+      "processRuns": {
+        "first": {
+          "stdoutSha256": "0b1de8b877b27532bb0c853e1e999848c1cffb0b3c805c724a57013df11825c7",
+          "stderrSha256": "11f7a2a566f097147669963264bd1750be404b71d6a916a6c0d395acd9c8406e",
+          "exitCode": null
+        },
+        "second": {
+          "stdoutSha256": "0b1de8b877b27532bb0c853e1e999848c1cffb0b3c805c724a57013df11825c7",
+          "stderrSha256": "1650d887dc6a64deb2c36d41e25eec01050130bfcc98269b0789dc3dd42aad31",
+          "exitCode": null
+        }
+      }
+    },
+    {
+      "stage": "verification",
+      "stageStateSeeded": true,
+      "restartExecuted": true,
+      "realModelOrWorkerExecuted": false,
+      "seeded": {
+        "ticketId": "T-20261201-BAC714F7",
+        "mandateId": "a8d562ef-b19c-409a-808e-49ca410d3f82",
+        "assignmentId": "6722bd32-b7f5-4c92-bdf4-c49a3e93f29b",
+        "seededState": "VERIFYING",
+        "usage": {
+          "activeMs": 60000,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 904,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1004
+          }
+        },
+        "evidenceValidBefore": [
+          true
+        ]
+      },
+      "expectedRecoveryState": "FAILED",
+      "afterFirst": {
+        "state": "FAILED",
+        "activeAssignmentId": null,
+        "failureReason": "Finalization was interrupted; evidence was invalidated and no verification or review operation was replayed.",
+        "usage": {
+          "activeMs": 60000,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 904,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1004
+          }
+        },
+        "evidenceValidity": [
+          false
+        ],
+        "pendingActionStates": [],
+        "events": [
+          "source_received",
+          "proposal_compiled",
+          "approved",
+          "finalization_interrupted"
+        ]
+      },
+      "afterSecond": {
+        "state": "FAILED",
+        "activeAssignmentId": null,
+        "failureReason": "Finalization was interrupted; evidence was invalidated and no verification or review operation was replayed.",
+        "usage": {
+          "activeMs": 60000,
+          "repairRounds": 1,
+          "tokens": {
+            "input": 904,
+            "output": 100,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 1004
+          }
+        },
+        "evidenceValidity": [
+          false
+        ],
+        "pendingActionStates": [],
+        "events": [
+          "source_received",
+          "proposal_compiled",
+          "approved",
+          "finalization_interrupted"
+        ]
+      },
+      "accountingUnchangedAcrossRestarts": true,
+      "processRuns": {
+        "first": {
+          "stdoutSha256": "2f4806343b166725b20bd91f3e3c6b824eec42ca745c8523501fad757e885663",
+          "stderrSha256": "c0394b7dba0eaebeb136677e9b7246b3607a8a173e8fbe144ff5269e22ffdd82",
+          "exitCode": null
+        },
+        "second": {
+          "stdoutSha256": "2f4806343b166725b20bd91f3e3c6b824eec42ca745c8523501fad757e885663",
+          "stderrSha256": "59c4fc8217075219d02e1bd820167bc50741c2358f2062f246253927d3c92f8a",
+          "exitCode": null
+        }
+      }
+    }
+  ],
+  "notes": [
+    "Every stage used a separate temporary database, loopback ControlPlane port, Broker port, and named pipe.",
+    "The stage label is persisted fixture state; model and tool processes are not claimed as executed by this probe.",
+    "Each isolated ControlPlane process performed a real startup, interruptActive() recovery pass, and shutdown."
+  ]
+}

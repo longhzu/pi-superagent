@@ -1,0 +1,8 @@
+verification/reports/R0-2026-11-25.md -text
+verification/reports/R0-2026-11-25.md.sha256 text eol=crlf
+verification/reports/evidence/R0-* -text
+# Sealed acceptance evidence must stay byte-identical after any checkout: its SHA-256
+# is recorded in verification/GATES.md and in the reports, and core.autocrlf=true
+# would otherwise rewrite LF to CRLF in a fresh clone and break every digest.
+verification/reports/evidence/** -text
+verification/reports/**/*-evidence.json -text

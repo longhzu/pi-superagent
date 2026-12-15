@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "0.1",
+  "collectedAt": "2026-12-01T11:21:48.736Z",
+  "host": "ACCEPTANCE-NODE-01",
+  "simulated": false,
+  "evidenceKind": "target_real_model_budget_probe",
+  "modelExecuted": false,
+  "status": "FAIL",
+  "reason": "Real broker request failed with HTTP 401.\n\n401 !== 200\n"
+}

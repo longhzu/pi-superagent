@@ -1,0 +1,156 @@
+schemaVersion: 1
+date: 2026-11-24
+base:
+  project: pi-superagent-mvp
+  controlPlaneAuthority: existing
+  piCodingAgentCurrent: 1.5.2
+  piCodingAgentCandidate: 1.6.0
+  replaceExistingControlPlane: false
+
+donors:
+  - id: pi
+    repository: https://github.com/earendil-works/pi
+    commit: 8209929fb553e7a8c91dc0894569f9ec43dd201f
+    stages: [M1, M2, M4, M5, M6]
+    adoption: base-and-reference
+    license: MIT
+    sourcePaths:
+      - packages/coding-agent
+      - packages/durable/test/examples
+      - packages/env
+      - packages/evals
+    constraints:
+      - pi-durable-is-experimental
+      - pi-env-ssh-does-not-prove-outbound-mtls
+
+  - id: dsh-superagent
+    repository: https://github.com/deepseek-ai/dsh-superagent-prototype
+    commit: 8c32a9dc5d72c033816c6a8110b37f40cf94fba4
+    stages: [M1, M2, M3]
+    adoption: port-modules-and-tests
+    license: MIT
+    sourcePaths:
+      - src/core
+      - src/app/effects.ts
+      - src/app/outbox.ts
+      - src/sources
+      - tests/followups.spec.ts
+      - tests/outbox.spec.ts
+      - tests/effects.spec.ts
+    constraints:
+      - keep-existing-pi-runtime
+      - keep-existing-mandate-and-ticket-authority
+      - never-revive-terminal-tickets
+
+  - id: openclaw
+    repository: https://github.com/openclaw/openclaw
+    commit: b8d72ac2cd49247b10135ca8049b23601067f8a0
+    stages: [M1, M3, M5, M6]
+    adoption: selective-port-and-test-reference
+    license: MIT
+    sourcePaths:
+      - src/plugin-sdk/persistent-dedupe.ts
+      - src/plugin-sdk/ingress-effect-once.ts
+      - src/plugin-sdk/delivery-queue-runtime.ts
+      - src/infra/worker-task-server.ts
+      - extensions/feishu
+    constraints:
+      - uses-openclaw-agent-core-not-pi-coding-agent
+      - do-not-introduce-second-gateway
+
+  - id: openshell
+    repository: https://github.com/ai-openshell/openshell
+    commit: 152c59d3178039e3fbb4a5595f9fff7216a6be92
+    stages: [M2, M5]
+    adoption: service-and-adapter-spike
+    license: Apache-2.0
+    sourcePaths:
+      - docs/about/architecture.mdx
+      - python/openshell
+    constraints:
+      - archive-license-before-vendoring
+      - gateway-jwt-and-sandbox-jwt-are-not-machine-mtls
+      - superagent-owns-fencing-and-reconciliation
+
+  - id: openshell-typescript-sdk
+    repository: https://github.com/ai-openshell/sdk-typescript
+    commit: b2aac2c6ec10a98e8c505f4d7e24b15dec87f28d
+    stages: [M2, M5]
+    adoption: dependency-spike
+    license: Apache-2.0
+
+  - id: hindsight
+    repository: https://github.com/vectorize-io/hindsight
+    commit: 535eb6d708c95b531162b08a959f162fe891b3bc
+    stages: [M4]
+    adoption: independent-service-behind-memory-port
+    license: MIT
+    sourcePaths:
+      - hindsight-api-slim/hindsight_api/engine/memories/pg/retain.py
+      - hindsight-api-slim/hindsight_api/engine/memories/pg/recall.py
+      - hindsight-api-slim/hindsight_api/knowledge/routes.py
+      - docker/docker-compose
+    constraints:
+      - superagent-owns-acl-and-chain-of-recall
+      - recalled-text-is-untrusted
+      - failure-must-degrade-to-structured-recall
+
+  - id: openhands-sdk
+    repository: https://github.com/OpenHands/software-agent-sdk
+    commit: 0988e976491ff733bc09e976b36a271b0c511530
+    stages: [M2, M4, M5, M6]
+    adoption: selective-port-and-test-reference
+    license: MIT
+    sourcePaths:
+      - clients/typescript/src/conversation/stuck-detector.ts
+      - openhands-agent-server/openhands/agent_server/conversation_lease.py
+      - openhands-workspace/openhands/workspace
+      - tests/agent_server/stress
+    constraints:
+      - never-adopt-never-confirm
+      - watchdog-is-read-only-except-safe-pause
+
+  - id: openhands-benchmarks
+    repository: https://github.com/OpenHands/benchmarks
+    commit: 60b3548cea8b41276ac0d44ea36a01b82936bbe4
+    stages: [M6]
+    adoption: acp-spike-then-benchmark-adapter
+    license: MIT
+    sourcePaths:
+      - benchmarks/utils/acp.py
+      - benchmarks/swebench/run_infer.py
+      - benchmarks/swebench/eval_infer.py
+    constraints:
+      - two-task-pi-superagent-acp-spike-required
+      - acp-command-map-only-includes-claude-codex-gemini
+      - do-not-forward-provider-secrets-to-workspace
+
+  - id: swe-bench
+    repository: https://github.com/SWE-bench/SWE-bench
+    commit: 02e7a74ffd0b707aab73d203fe87bdc7c76afc8e
+    stages: [M6]
+    adoption: real-task-dataset-and-evaluator
+    license: MIT
+
+  - id: lark-node-sdk
+    repository: https://github.com/larksuite/node-sdk
+    commit: 4f69725bfb011a793ea58cd9f2d0af680f9c8f5e
+    stages: [M3]
+    adoption: dependency
+    license: MIT
+    constraints:
+      - archived-oapi-sdk-nodejs-is-not-allowed
+
+  - id: k6
+    repository: https://github.com/grafana/k6
+    commit: 6d021433ff6b5de0ff78dfa44dc9f332a0f13087
+    stages: [M6]
+    adoption: external-test-tool-only
+    license: AGPL-3.0
+
+  - id: toxiproxy
+    repository: https://github.com/Shopify/toxiproxy
+    commit: 49299d8838525126e09c85ebe0ba89940a3261e5
+    stages: [M6]
+    adoption: external-test-tool-only
+    license: MIT

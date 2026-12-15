@@ -1,0 +1,20 @@
+# Corrected derivation (supersedes derivation.txt, which paired a single constant with every row and mixed models)
+# method: d >= p * (s - o) / (est - o), per record, o = 2048 worst case
+model                     calls   reserved  settled  ratio   d needed (o=2048)  d needed (o=8192)  priced at
+qwen3.8-flash              104   2604429   402247  0.1544              0.5671              0.0596  1.7521
+
+worst call for qwen3.8-flash: est=11622 settled=5147 pricedAt=1.752114736027543 role=Router
+smallest coefficient covering every observed qwen3.8-flash call: 0.567141 -> declare 0.5672
+old 1.752114736027543 is 3.09x this figure
+Reviewer role ceiling 30000 admits a body of 12446 chars at the old figure, 38448 at the new one
+observed review body ~32300 chars -> refused at old, admitted at new
+
+# audit file inventory
+/home/operator/at/e2e/control-home/data/model-usage.jsonl 18
+/home/operator/at/q17load/control-home/data/model-usage.jsonl 8
+/home/operator/at/q19e2e/control-home/data/model-usage.jsonl 21
+/home/operator/at/q19s24/control-home/data/model-usage.jsonl 7
+/home/operator/at/q21e2e/control-home/data/model-usage.jsonl 21
+/home/operator/at/q22e2e/control-home/data/model-usage.jsonl 14
+/home/operator/at/s24/control-home/data/model-usage.jsonl 7
+/home/operator/at/s28/control-home/data/model-usage.jsonl 14

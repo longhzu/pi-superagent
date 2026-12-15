@@ -1,0 +1,29 @@
+{
+  "comment": "Toxiproxy topology for gates S62 and S63. External tool only (Shopify/toxiproxy@49299d88, MIT); it is never a dependency of this repository. Every listen address is loopback and every upstream must appear in PI_M6_ALLOWED_UPSTREAM_HOSTS before scripts/m6-s62-adversarial.mjs and scripts/m6-s63-restart.mjs will apply it. A host that is not approved is refused, not warned about.",
+  "proxies": [
+    {
+      "name": "plane-api",
+      "listen": "127.0.0.1:18710",
+      "upstream": "127.0.0.1:8710",
+      "toxics": [
+        { "name": "slow-responses", "type": "latency", "toxicity": 1, "attributes": { "latency": 900, "jitter": 300 } }
+      ]
+    },
+    {
+      "name": "plane-db",
+      "listen": "127.0.0.1:18711",
+      "upstream": "127.0.0.1:8711",
+      "toxics": [
+        { "name": "drop-some-writes", "type": "timeout", "toxicity": 0.2, "attributes": { "timeout": 5000 } }
+      ]
+    },
+    {
+      "name": "external-source-api",
+      "listen": "127.0.0.1:18712",
+      "upstream": "127.0.0.1:8712",
+      "toxics": [
+        { "name": "lose-the-response", "type": "reset_peer", "toxicity": 0.3, "attributes": {} }
+      ]
+    }
+  ]
+}

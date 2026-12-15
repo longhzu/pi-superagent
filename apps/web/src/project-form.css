@@ -1,0 +1,10 @@
+.project-form {
+  width: min(620px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  text-align: left;
+}
+.project-form .section-heading h2 { font-size: 18px; }
+.project-form .hint { margin: -8px 0 6px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .form-grid { grid-template-columns: 1fr; } }

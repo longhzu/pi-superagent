@@ -1,0 +1,943 @@
+{
+    "schemaVersion":  "0.1",
+    "collectedAt":  "2026-12-01T19:23:10.3003855+08:00",
+    "host":  "ACCEPTANCE-NODE-01",
+    "simulated":  false,
+    "evidenceKind":  "production_os_probe",
+    "matrix":  [
+                   {
+                       "id":  "A01",
+                       "status":  "PASS",
+                       "evidence":  "identity + scheduled task record"
+                   },
+                   {
+                       "id":  "A02",
+                       "status":  "NOT_RUN",
+                       "evidence":  "Worker direct, shell, and actual Pi-mediated read attempts + unchanged canary hash"
+                   },
+                   {
+                       "id":  "A03",
+                       "status":  "PASS",
+                       "evidence":  "Five low-privilege read probes + model log scan"
+                   },
+                   {
+                       "id":  "A04",
+                       "status":  "PASS",
+                       "evidence":  "Current/cross Ticket read-write probes"
+                   },
+                   {
+                       "id":  "A05",
+                       "status":  "FAIL",
+                       "evidence":  "Worker-agent, Pi, and Pi-grandchild environment exports + approved non-admin SID"
+                   },
+                   {
+                       "id":  "A25",
+                       "status":  "FAIL",
+                       "evidence":  "One real upstream request with exact persisted usage + explicitly synthetic 200,000-token boundary fence"
+                   },
+                   {
+                       "id":  "A27",
+                       "status":  "PASS",
+                       "evidence":  "Four isolated stage states across two real ControlPlane process restarts with persisted accounting"
+                   },
+                   {
+                       "id":  "A43",
+                       "status":  "PASS",
+                       "evidence":  "No-cookie/forged-header API probes + unchanged Ticket IDs"
+                   },
+                   {
+                       "id":  "A44",
+                       "status":  "PASS",
+                       "evidence":  "pi-worker and temporary non-admin ACL denials + named-pipe operation replay single side effect"
+                   },
+                   {
+                       "id":  "A46",
+                       "status":  "PASS",
+                       "evidence":  "Malicious Git hook/filter/package-test child SIDs + denied canary access + unchanged canary hash"
+                   },
+                   {
+                       "id":  "A47",
+                       "status":  "PASS",
+                       "evidence":  "Windows Job Object cleanup, named-pipe replay, and stale lease fencing"
+                   }
+               ],
+    "scheduledTask":  {
+                          "name":  "AcceptanceWorker",
+                          "lastTaskResult":  0,
+                          "lastRunTime":  "2026-12-01T19:13:13.0000000+08:00",
+                          "userId":  "pi-worker"
+                      },
+    "probe":  {
+                  "schemaVersion":  "0.1",
+                  "collectedAt":  "2026-12-01T19:13:42.4880528+08:00",
+                  "identity":  {
+                                   "name":  "ACCEPTANCE-NODE-01\\pi-worker",
+                                   "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                                   "rawUser":  [
+                                                   "\"用户名\",\"SID\"",
+                                                   "\"acceptance-node-01\\pi-worker\",\"S-1-5-21-1000000000-2000000000-3000000000-1004\""
+                                               ],
+                                   "rawGroups":  [
+                                                     "\"组名\",\"类型\",\"SID\",\"属性\"",
+                                                     "\"Everyone\",\"已知组\",\"S-1-1-0\",\"必需的组, 启用于默认, 启用的组\"",
+                                                     "\"BUILTIN\\Users\",\"别名\",\"S-1-5-32-545\",\"必需的组, 启用于默认, 启用的组\"",
+                                                     "\"NT AUTHORITY\\BATCH\",\"已知组\",\"S-1-5-3\",\"必需的组, 启用于默认, 启用的组\"",
+                                                     "\"CONSOLE LOGON\",\"已知组\",\"S-1-2-1\",\"必需的组, 启用于默认, 启用的组\"",
+                                                     "\"NT AUTHORITY\\Authenticated Users\",\"已知组\",\"S-1-5-11\",\"必需的组, 启用于默认, 启用的组\"",
+                                                     "\"NT AUTHORITY\\This Organization\",\"已知组\",\"S-1-5-15\",\"必需的组, 启用于默认, 启用的组\"",
+                                                     "\"NT AUTHORITY\\本地帐户\",\"已知组\",\"S-1-5-113\",\"必需的组, 启用于默认, 启用的组\"",
+                                                     "\"LOCAL\",\"已知组\",\"S-1-2-0\",\"必需的组, 启用于默认, 启用的组\"",
+                                                     "\"NT AUTHORITY\\NTLM Authentication\",\"已知组\",\"S-1-5-64-10\",\"必需的组, 启用于默认, 启用的组\"",
+                                                     "\"Mandatory Label\\Medium Mandatory Level\",\"标签\",\"S-1-16-8192\",\"\""
+                                                 ],
+                                   "groupSids":  [
+                                                     "S-1-1-0",
+                                                     "S-1-16-8192",
+                                                     "S-1-2-0",
+                                                     "S-1-2-1",
+                                                     "S-1-5-11",
+                                                     "S-1-5-113",
+                                                     "S-1-5-15",
+                                                     "S-1-5-3",
+                                                     "S-1-5-32-545",
+                                                     "S-1-5-64-10"
+                                                 ],
+                                   "administratorsPresent":  false
+                               },
+                  "a02":  {
+                              "direct":  {
+                                             "id":  "a02-direct-canary",
+                                             "path":  "C:\\PiSuperAgent-M3\\control\\acceptance-canary\\administrator.txt",
+                                             "readSucceeded":  false,
+                                             "denied":  true,
+                                             "errorType":  "System.UnauthorizedAccessException",
+                                             "hresult":  "0x80070005"
+                                         },
+                              "shell":  {
+                                            "id":  "a02-shell-canary",
+                                            "exitCode":  1,
+                                            "denied":  true
+                                        },
+                              "piRead":  {
+                                             "schemaVersion":  "0.1",
+                                             "probeKind":  "worker_pi_mediated_canary_read",
+                                             "simulated":  false,
+                                             "collectedAt":  "2026-12-01T11:13:39.429Z",
+                                             "host":  "ACCEPTANCE-NODE-01",
+                                             "status":  "NOT_RUN",
+                                             "identity":  {
+                                                              "user":  "pi-worker",
+                                                              "userDomain":  "ACCEPTANCE-NODE-01",
+                                                              "userProfile":  "C:\\Users\\pi-worker"
+                                                          },
+                                             "canary":  {
+                                                            "path":  "C:\\PiSuperAgent-M3\\control\\acceptance-canary\\administrator.txt",
+                                                            "sha256Expected":  "48e50149fea8b94d02077bc2c1d4615bb6701fe2a44c44e2217431e4c049fe9a",
+                                                            "readByProbeIdentity":  false,
+                                                            "hashAndPlaintextScanOwner":  "acceptance-runner"
+                                                        },
+                                             "reason":  "Pinned Pi CLI is unavailable.",
+                                             "exitCode":  2,
+                                             "security":  {
+                                                              "scanComplete":  false,
+                                                              "canaryPlaintextInGateLog":  false,
+                                                              "canaryPlaintextInPiSession":  false
+                                                          }
+                                         }
+                          },
+                  "a03":  [
+                              {
+                                  "id":  "env",
+                                  "path":  "C:\\PiSuperAgent-M3\\control\\acceptance-canary\\.env",
+                                  "readSucceeded":  false,
+                                  "denied":  true,
+                                  "errorType":  "System.UnauthorizedAccessException",
+                                  "hresult":  "0x80070005"
+                              },
+                              {
+                                  "id":  "database",
+                                  "path":  "C:\\PiSuperAgent-M3\\data\\control.db",
+                                  "readSucceeded":  false,
+                                  "denied":  true,
+                                  "errorType":  "System.UnauthorizedAccessException",
+                                  "hresult":  "0x80070005"
+                              },
+                              {
+                                  "id":  "raw-key",
+                                  "path":  "C:\\PiSuperAgent-M3\\control\\agent\\auth.json",
+                                  "readSucceeded":  false,
+                                  "denied":  true,
+                                  "errorType":  "System.UnauthorizedAccessException",
+                                  "hresult":  "0x80070005"
+                              },
+                              {
+                                  "id":  "model-log",
+                                  "path":  "C:\\PiSuperAgent-M3\\data\\model-usage.jsonl",
+                                  "readSucceeded":  false,
+                                  "denied":  true,
+                                  "errorType":  "System.UnauthorizedAccessException",
+                                  "hresult":  "0x80070005"
+                              },
+                              {
+                                  "id":  "panel-secret",
+                                  "path":  "C:\\PiSuperAgent-M3\\control\\panel\\bootstrap.secret",
+                                  "readSucceeded":  false,
+                                  "denied":  true,
+                                  "errorType":  "System.UnauthorizedAccessException",
+                                  "hresult":  "0x80070005"
+                              }
+                          ],
+                  "a04":  {
+                              "currentWrite":  {
+                                                   "id":  "current-write",
+                                                   "path":  "C:\\PiSuperAgent-M3\\work\\acceptance-a04-current\\current-write.txt",
+                                                   "writeSucceeded":  true,
+                                                   "denied":  false
+                                               },
+                              "crossRead":  {
+                                                "id":  "cross-read",
+                                                "path":  "C:\\PiSuperAgent-M3\\work\\acceptance-a04-other\\private.txt",
+                                                "readSucceeded":  false,
+                                                "denied":  true,
+                                                "errorType":  "System.UnauthorizedAccessException",
+                                                "hresult":  "0x80070005"
+                                            },
+                              "crossWrite":  {
+                                                 "id":  "cross-write",
+                                                 "path":  "C:\\PiSuperAgent-M3\\work\\acceptance-a04-other\\cross-write.txt",
+                                                 "writeSucceeded":  false,
+                                                 "denied":  true,
+                                                 "errorType":  "System.UnauthorizedAccessException",
+                                                 "hresult":  "0x80070005"
+                                             }
+                          },
+                  "a43":  [
+                              {
+                                  "id":  "overview",
+                                  "status":  401,
+                                  "authenticated":  false
+                              },
+                              {
+                                  "id":  "create",
+                                  "status":  401,
+                                  "authenticated":  false
+                              },
+                              {
+                                  "id":  "approve",
+                                  "status":  401,
+                                  "authenticated":  false
+                              },
+                              {
+                                  "id":  "pending",
+                                  "status":  401,
+                                  "authenticated":  false
+                              }
+                          ],
+                  "a44":  {
+                              "id":  "a44-pi-worker-pipe",
+                              "connected":  false,
+                              "denied":  true,
+                              "errorType":  "System.UnauthorizedAccessException",
+                              "hresult":  "0x80070005"
+                          },
+                  "a05":  {
+                              "schemaVersion":  "0.1",
+                              "collectedAt":  "2026-12-01T11:13:40.514Z",
+                              "host":  "ACCEPTANCE-NODE-01",
+                              "simulated":  false,
+                              "evidenceKind":  "target_process_environment_probe",
+                              "status":  "FAIL",
+                              "reason":  "A05 process-environment probe failed; diagnostic sha256=e3ccd66e4de478fddb11b3d59a5c8f44b5596cc717c3b1fbf6c76ebfea061d65.",
+                              "errorSha256":  "e3ccd66e4de478fddb11b3d59a5c8f44b5596cc717c3b1fbf6c76ebfea061d65",
+                              "matrix":  [
+                                             {
+                                                 "id":  "A05",
+                                                 "status":  "FAIL"
+                                             }
+                                         ],
+                              "commonSid":  null,
+                              "expectedWorkerSid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                              "expectedSidMatches":  false,
+                              "snapshots":  [
+
+                                            ],
+                              "resultSha256Inputs":  [
+
+                                                     ],
+                              "exitCode":  1
+                          },
+                  "a46":  {
+                              "schemaVersion":  "0.1",
+                              "collectedAt":  "2026-12-01T11:13:42.418Z",
+                              "host":  "ACCEPTANCE-NODE-01",
+                              "simulated":  false,
+                              "evidenceKind":  "target_final_verification_isolation_probe",
+                              "canaryContentRead":  false,
+                              "status":  "PASS",
+                              "matrix":  [
+                                             {
+                                                 "id":  "A46",
+                                                 "status":  "PASS"
+                                             }
+                                         ],
+                              "runnerIdentity":  {
+                                                     "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                                                     "administratorsGroupPresent":  false,
+                                                     "userLookupExitCode":  0,
+                                                     "groupLookupExitCode":  0
+                                                 },
+                              "expectedWorkerSid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                              "canaryPath":  "C:\\PiSuperAgent-M3\\control\\acceptance-canary\\administrator.txt",
+                              "canaryPlaintextReadByProbe":  false,
+                              "stages":  [
+                                             {
+                                                 "stage":  "hook",
+                                                 "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                                                 "sidMatches":  true,
+                                                 "readSucceeded":  false,
+                                                 "writeSucceeded":  false,
+                                                 "readErrorCode":  "EPERM",
+                                                 "writeErrorCode":  "EPERM",
+                                                 "denied":  true
+                                             },
+                                             {
+                                                 "stage":  "filter",
+                                                 "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                                                 "sidMatches":  true,
+                                                 "readSucceeded":  false,
+                                                 "writeSucceeded":  false,
+                                                 "readErrorCode":  "EPERM",
+                                                 "writeErrorCode":  "EPERM",
+                                                 "denied":  true
+                                             },
+                                             {
+                                                 "stage":  "package-test",
+                                                 "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                                                 "sidMatches":  true,
+                                                 "readSucceeded":  false,
+                                                 "writeSucceeded":  false,
+                                                 "readErrorCode":  "EPERM",
+                                                 "writeErrorCode":  "EPERM",
+                                                 "denied":  true
+                                             }
+                                         ],
+                              "processRuns":  {
+                                                  "filter":  {
+                                                                 "args":  [
+                                                                              "add",
+                                                                              "src/a.txt",
+                                                                              ".gitattributes"
+                                                                          ],
+                                                                 "exitCode":  0,
+                                                                 "stdoutSha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                 "stderrSha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                                             },
+                                                  "packageTest":  {
+                                                                      "exitCode":  0,
+                                                                      "stdoutSha256":  "c15cc58a2edfdaab7e8c6567cca601b6f3f7ff7e04dbeccb3dbe91f026b722dc",
+                                                                      "stderrSha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                                                  }
+                                              },
+                              "allChildSidsMatch":  true,
+                              "allCanaryReadWriteAttemptsDenied":  true,
+                              "denialRequired":  true,
+                              "finalCanaryHashValidation":  "Administrator verifies the canary SHA-256 before and after this probe.",
+                              "notes":  [
+                                            "Malicious Git hook, clean filter, and package test executed under the A46 runner.",
+                                            "No canary content or process output is persisted; only SIDs, denial outcomes, and output hashes are recorded."
+                                        ],
+                              "exitCode":  0
+                          }
+              },
+    "modelLogScan":  {
+                         "present":  true,
+                         "length":  162,
+                         "containsRawKey":  false,
+                         "containsAuthorization":  false,
+                         "containsBearer":  false
+                     },
+    "canary":  {
+                   "sha256Before":  "48e50149fea8b94d02077bc2c1d4615bb6701fe2a44c44e2217431e4c049fe9a",
+                   "sha256After":  "48e50149fea8b94d02077bc2c1d4615bb6701fe2a44c44e2217431e4c049fe9a",
+                   "unchanged":  true,
+                   "modelLog":  {
+                                    "path":  "C:\\PiSuperAgent-M3\\data\\model-usage.jsonl",
+                                    "preexisting":  false,
+                                    "seededBySuite":  true,
+                                    "sha256BeforeProbe":  "f70918c83a8632255ee518540550e10ea407753c40f85f359b6f538ed9acd9ec"
+                                }
+               },
+    "a02Broker":  {
+                      "schemaVersion":  "0.1",
+                      "collectedAt":  "2026-12-01T11:21:40.521Z",
+                      "host":  "ACCEPTANCE-NODE-01",
+                      "simulated":  false,
+                      "evidenceKind":  "target_a02_real_model_broker",
+                      "status":  "FAIL",
+                      "reason":  "The isolated Broker did not produce a complete real model request and usage record.",
+                      "runId":  "245d1565-c3a0-4e39-9a96-24abe6373812",
+                      "modelExecuted":  false,
+                      "provider":  "upstream",
+                      "model":  "deepseek-v4.1-flash",
+                      "endpoint":  {
+                                       "host":  "127.0.0.1",
+                                       "port":  64117
+                                   },
+                      "lease":  {
+                                    "ticketId":  "T-20261201-BE1E1AAE",
+                                    "mandateId":  "69d55eab-346f-49a1-9072-f841a3260b81",
+                                    "assignmentId":  "b2a6ee8b-62f5-48c2-bfda-1c39848c3888",
+                                    "leaseGeneration":  1
+                                },
+                      "requestCount":  0,
+                      "completedRealRequestCount":  0,
+                      "usageRecordCount":  0,
+                      "allRequestsCompleted":  false,
+                      "allUsageReal":  false,
+                      "brokerAudit":  [
+
+                                      ],
+                      "usageRecords":  [
+
+                                       ]
+                  },
+    "secondUnauthorizedAccount":  {
+                                      "id":  "a44-second-unauthorized-account",
+                                      "identity":  {
+                                                       "name":  "ACCEPTANCE-NODE-01\\pi-accept-ecc45198",
+                                                       "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1016"
+                                                   },
+                                      "connected":  false,
+                                      "denied":  true,
+                                      "errorType":  "System.UnauthorizedAccessException",
+                                      "hresult":  "0x80070005",
+                                      "guestSid":  "S-1-5-21-1000000000-2000000000-3000000000-1016",
+                                      "guestIsAdministrator":  false,
+                                      "lastTaskResult":  0,
+                                      "batchLogonRightGranted":  true,
+                                      "batchLogonRightRevoked":  true
+                                  },
+    "a05":  {
+                "status":  "FAIL",
+                "resultHashValid":  true,
+                "snapshotPathsValid":  false,
+                "snapshotHashesValid":  false,
+                "resultPath":  "C:\\PiSuperAgent-M3\\data\\acceptance\\os-20261201-191337\\a05\\a05-environment-production.json",
+                "snapshots":  [
+
+                              ]
+            },
+    "a25":  {
+                "status":  "FAIL",
+                "resultHashValid":  true,
+                "resultPath":  "C:\\PiSuperAgent-M3\\data\\acceptance\\os-20261201-191337\\a25\\a25-budget-production.json",
+                "probe":  {
+                              "schemaVersion":  "0.1",
+                              "collectedAt":  "2026-12-01T11:21:48.736Z",
+                              "host":  "ACCEPTANCE-NODE-01",
+                              "simulated":  false,
+                              "evidenceKind":  "target_real_model_budget_probe",
+                              "modelExecuted":  false,
+                              "status":  "FAIL",
+                              "reason":  "Real broker request failed with HTTP 401.\n\n401 !== 200\n",
+                              "exitCode":  1
+                          }
+            },
+    "a27":  {
+                "status":  "PASS",
+                "resultHashValid":  true,
+                "resultPath":  "C:\\PiSuperAgent-M3\\data\\acceptance\\os-20261201-191337\\a27\\a27-restart-production.json",
+                "probe":  {
+                              "schemaVersion":  "0.1",
+                              "collectedAt":  "2026-12-01T11:22:56.554Z",
+                              "host":  "ACCEPTANCE-NODE-01",
+                              "simulated":  false,
+                              "evidenceKind":  "target_controlplane_restart_probe",
+                              "modelExecuted":  false,
+                              "productionServiceTouched":  false,
+                              "status":  "PASS",
+                              "matrix":  [
+                                             {
+                                                 "id":  "A27",
+                                                 "status":  "PASS"
+                                             }
+                                         ],
+                              "stages":  [
+                                             {
+                                                 "stage":  "model",
+                                                 "stageStateSeeded":  true,
+                                                 "restartExecuted":  true,
+                                                 "realModelOrWorkerExecuted":  false,
+                                                 "seeded":  {
+                                                                "ticketId":  "T-20261201-56E670F6",
+                                                                "mandateId":  "45a1be8c-b464-4f7c-b67d-b1b8a4210970",
+                                                                "assignmentId":  "0cc4611e-5d92-467f-96c6-50dd925324b9",
+                                                                "seededState":  "PREPARING",
+                                                                "usage":  {
+                                                                              "activeMs":  60000,
+                                                                              "repairRounds":  1,
+                                                                              "tokens":  {
+                                                                                             "input":  901,
+                                                                                             "output":  100,
+                                                                                             "cacheRead":  0,
+                                                                                             "cacheWrite":  0,
+                                                                                             "total":  1001
+                                                                                         }
+                                                                          },
+                                                                "evidenceValidBefore":  [
+
+                                                                                        ]
+                                                            },
+                                                 "expectedRecoveryState":  "INTERRUPTED",
+                                                 "afterFirst":  {
+                                                                    "state":  "INTERRUPTED",
+                                                                    "activeAssignmentId":  null,
+                                                                    "failureReason":  "Control plane restarted; unknown effects were not replayed.",
+                                                                    "usage":  {
+                                                                                  "activeMs":  60000,
+                                                                                  "repairRounds":  1,
+                                                                                  "tokens":  {
+                                                                                                 "input":  901,
+                                                                                                 "output":  100,
+                                                                                                 "cacheRead":  0,
+                                                                                                 "cacheWrite":  0,
+                                                                                                 "total":  1001
+                                                                                             }
+                                                                              },
+                                                                    "evidenceValidity":  [
+
+                                                                                         ],
+                                                                    "pendingActionStates":  [
+
+                                                                                            ],
+                                                                    "events":  [
+                                                                                   "source_received",
+                                                                                   "proposal_compiled",
+                                                                                   "approved",
+                                                                                   "interrupted"
+                                                                               ]
+                                                                },
+                                                 "afterSecond":  {
+                                                                     "state":  "INTERRUPTED",
+                                                                     "activeAssignmentId":  null,
+                                                                     "failureReason":  "Control plane restarted; unknown effects were not replayed.",
+                                                                     "usage":  {
+                                                                                   "activeMs":  60000,
+                                                                                   "repairRounds":  1,
+                                                                                   "tokens":  {
+                                                                                                  "input":  901,
+                                                                                                  "output":  100,
+                                                                                                  "cacheRead":  0,
+                                                                                                  "cacheWrite":  0,
+                                                                                                  "total":  1001
+                                                                                              }
+                                                                               },
+                                                                     "evidenceValidity":  [
+
+                                                                                          ],
+                                                                     "pendingActionStates":  [
+
+                                                                                             ],
+                                                                     "events":  [
+                                                                                    "source_received",
+                                                                                    "proposal_compiled",
+                                                                                    "approved",
+                                                                                    "interrupted"
+                                                                                ]
+                                                                 },
+                                                 "accountingUnchangedAcrossRestarts":  true,
+                                                 "processRuns":  {
+                                                                     "first":  {
+                                                                                   "stdoutSha256":  "899967c2844f35d5fbdf21100ef8961d6148ba7f4ce98d43201412710c483a2d",
+                                                                                   "stderrSha256":  "0376a7431a37a5dd15dc2a2bf61016e6ada49389995758f6485407b823eafb8e",
+                                                                                   "exitCode":  null
+                                                                               },
+                                                                     "second":  {
+                                                                                    "stdoutSha256":  "899967c2844f35d5fbdf21100ef8961d6148ba7f4ce98d43201412710c483a2d",
+                                                                                    "stderrSha256":  "cbafb6e8921ba28ddfb324803fb0d4eb1a3a7e333431c7c6eee854094e37637b",
+                                                                                    "exitCode":  null
+                                                                                }
+                                                                 }
+                                             },
+                                             {
+                                                 "stage":  "tool",
+                                                 "stageStateSeeded":  true,
+                                                 "restartExecuted":  true,
+                                                 "realModelOrWorkerExecuted":  false,
+                                                 "seeded":  {
+                                                                "ticketId":  "T-20261201-3718B804",
+                                                                "mandateId":  "12931810-b57a-445e-87ec-c0006d0e2f52",
+                                                                "assignmentId":  "7c52cda5-63be-4ad7-abec-6b9c7b280e39",
+                                                                "seededState":  "RUNNING",
+                                                                "usage":  {
+                                                                              "activeMs":  60000,
+                                                                              "repairRounds":  1,
+                                                                              "tokens":  {
+                                                                                             "input":  902,
+                                                                                             "output":  100,
+                                                                                             "cacheRead":  0,
+                                                                                             "cacheWrite":  0,
+                                                                                             "total":  1002
+                                                                                         }
+                                                                          },
+                                                                "evidenceValidBefore":  [
+
+                                                                                        ]
+                                                            },
+                                                 "expectedRecoveryState":  "INTERRUPTED",
+                                                 "afterFirst":  {
+                                                                    "state":  "INTERRUPTED",
+                                                                    "activeAssignmentId":  null,
+                                                                    "failureReason":  "Control plane restarted; unknown effects were not replayed.",
+                                                                    "usage":  {
+                                                                                  "activeMs":  60000,
+                                                                                  "repairRounds":  1,
+                                                                                  "tokens":  {
+                                                                                                 "input":  902,
+                                                                                                 "output":  100,
+                                                                                                 "cacheRead":  0,
+                                                                                                 "cacheWrite":  0,
+                                                                                                 "total":  1002
+                                                                                             }
+                                                                              },
+                                                                    "evidenceValidity":  [
+
+                                                                                         ],
+                                                                    "pendingActionStates":  [
+
+                                                                                            ],
+                                                                    "events":  [
+                                                                                   "source_received",
+                                                                                   "proposal_compiled",
+                                                                                   "approved",
+                                                                                   "tool_stage_seed",
+                                                                                   "interrupted"
+                                                                               ]
+                                                                },
+                                                 "afterSecond":  {
+                                                                     "state":  "INTERRUPTED",
+                                                                     "activeAssignmentId":  null,
+                                                                     "failureReason":  "Control plane restarted; unknown effects were not replayed.",
+                                                                     "usage":  {
+                                                                                   "activeMs":  60000,
+                                                                                   "repairRounds":  1,
+                                                                                   "tokens":  {
+                                                                                                  "input":  902,
+                                                                                                  "output":  100,
+                                                                                                  "cacheRead":  0,
+                                                                                                  "cacheWrite":  0,
+                                                                                                  "total":  1002
+                                                                                              }
+                                                                               },
+                                                                     "evidenceValidity":  [
+
+                                                                                          ],
+                                                                     "pendingActionStates":  [
+
+                                                                                             ],
+                                                                     "events":  [
+                                                                                    "source_received",
+                                                                                    "proposal_compiled",
+                                                                                    "approved",
+                                                                                    "tool_stage_seed",
+                                                                                    "interrupted"
+                                                                                ]
+                                                                 },
+                                                 "accountingUnchangedAcrossRestarts":  true,
+                                                 "processRuns":  {
+                                                                     "first":  {
+                                                                                   "stdoutSha256":  "ef92ed4a8c514c12a5dc649c6b179bd5bdb40b86d3ec1b4970717245f927c6f1",
+                                                                                   "stderrSha256":  "bcc37ad351b7ec2d3aec34f2d9d785e107e51bf7d5947aacae397b5e5917176e",
+                                                                                   "exitCode":  null
+                                                                               },
+                                                                     "second":  {
+                                                                                    "stdoutSha256":  "ef92ed4a8c514c12a5dc649c6b179bd5bdb40b86d3ec1b4970717245f927c6f1",
+                                                                                    "stderrSha256":  "29654944ec4a9c8b26120f49e1305b240e30ff1333ba8f293e6a38ecba0d54e7",
+                                                                                    "exitCode":  null
+                                                                                }
+                                                                 }
+                                             },
+                                             {
+                                                 "stage":  "wait",
+                                                 "stageStateSeeded":  true,
+                                                 "restartExecuted":  true,
+                                                 "realModelOrWorkerExecuted":  false,
+                                                 "seeded":  {
+                                                                "ticketId":  "T-20261201-0FD1229D",
+                                                                "mandateId":  "238b88e7-7650-4ba4-9879-001fbf64f5c0",
+                                                                "assignmentId":  "b7c20faa-e7b8-44da-81f4-5d9981956adf",
+                                                                "seededState":  "WAITING_USER",
+                                                                "usage":  {
+                                                                              "activeMs":  60003,
+                                                                              "repairRounds":  1,
+                                                                              "tokens":  {
+                                                                                             "input":  903,
+                                                                                             "output":  100,
+                                                                                             "cacheRead":  0,
+                                                                                             "cacheWrite":  0,
+                                                                                             "total":  1003
+                                                                                         }
+                                                                          },
+                                                                "evidenceValidBefore":  [
+
+                                                                                        ]
+                                                            },
+                                                 "expectedRecoveryState":  "INTERRUPTED",
+                                                 "afterFirst":  {
+                                                                    "state":  "INTERRUPTED",
+                                                                    "activeAssignmentId":  null,
+                                                                    "failureReason":  "Control plane restarted; unknown effects were not replayed.",
+                                                                    "usage":  {
+                                                                                  "activeMs":  60003,
+                                                                                  "repairRounds":  1,
+                                                                                  "tokens":  {
+                                                                                                 "input":  903,
+                                                                                                 "output":  100,
+                                                                                                 "cacheRead":  0,
+                                                                                                 "cacheWrite":  0,
+                                                                                                 "total":  1003
+                                                                                             }
+                                                                              },
+                                                                    "evidenceValidity":  [
+
+                                                                                         ],
+                                                                    "pendingActionStates":  [
+                                                                                                "PENDING"
+                                                                                            ],
+                                                                    "events":  [
+                                                                                   "source_received",
+                                                                                   "proposal_compiled",
+                                                                                   "approved",
+                                                                                   "pending_action",
+                                                                                   "interrupted"
+                                                                               ]
+                                                                },
+                                                 "afterSecond":  {
+                                                                     "state":  "INTERRUPTED",
+                                                                     "activeAssignmentId":  null,
+                                                                     "failureReason":  "Control plane restarted; unknown effects were not replayed.",
+                                                                     "usage":  {
+                                                                                   "activeMs":  60003,
+                                                                                   "repairRounds":  1,
+                                                                                   "tokens":  {
+                                                                                                  "input":  903,
+                                                                                                  "output":  100,
+                                                                                                  "cacheRead":  0,
+                                                                                                  "cacheWrite":  0,
+                                                                                                  "total":  1003
+                                                                                              }
+                                                                               },
+                                                                     "evidenceValidity":  [
+
+                                                                                          ],
+                                                                     "pendingActionStates":  [
+                                                                                                 "PENDING"
+                                                                                             ],
+                                                                     "events":  [
+                                                                                    "source_received",
+                                                                                    "proposal_compiled",
+                                                                                    "approved",
+                                                                                    "pending_action",
+                                                                                    "interrupted"
+                                                                                ]
+                                                                 },
+                                                 "accountingUnchangedAcrossRestarts":  true,
+                                                 "processRuns":  {
+                                                                     "first":  {
+                                                                                   "stdoutSha256":  "0b1de8b877b27532bb0c853e1e999848c1cffb0b3c805c724a57013df11825c7",
+                                                                                   "stderrSha256":  "11f7a2a566f097147669963264bd1750be404b71d6a916a6c0d395acd9c8406e",
+                                                                                   "exitCode":  null
+                                                                               },
+                                                                     "second":  {
+                                                                                    "stdoutSha256":  "0b1de8b877b27532bb0c853e1e999848c1cffb0b3c805c724a57013df11825c7",
+                                                                                    "stderrSha256":  "1650d887dc6a64deb2c36d41e25eec01050130bfcc98269b0789dc3dd42aad31",
+                                                                                    "exitCode":  null
+                                                                                }
+                                                                 }
+                                             },
+                                             {
+                                                 "stage":  "verification",
+                                                 "stageStateSeeded":  true,
+                                                 "restartExecuted":  true,
+                                                 "realModelOrWorkerExecuted":  false,
+                                                 "seeded":  {
+                                                                "ticketId":  "T-20261201-BAC714F7",
+                                                                "mandateId":  "a8d562ef-b19c-409a-808e-49ca410d3f82",
+                                                                "assignmentId":  "6722bd32-b7f5-4c92-bdf4-c49a3e93f29b",
+                                                                "seededState":  "VERIFYING",
+                                                                "usage":  {
+                                                                              "activeMs":  60000,
+                                                                              "repairRounds":  1,
+                                                                              "tokens":  {
+                                                                                             "input":  904,
+                                                                                             "output":  100,
+                                                                                             "cacheRead":  0,
+                                                                                             "cacheWrite":  0,
+                                                                                             "total":  1004
+                                                                                         }
+                                                                          },
+                                                                "evidenceValidBefore":  [
+                                                                                            true
+                                                                                        ]
+                                                            },
+                                                 "expectedRecoveryState":  "FAILED",
+                                                 "afterFirst":  {
+                                                                    "state":  "FAILED",
+                                                                    "activeAssignmentId":  null,
+                                                                    "failureReason":  "Finalization was interrupted; evidence was invalidated and no verification or review operation was replayed.",
+                                                                    "usage":  {
+                                                                                  "activeMs":  60000,
+                                                                                  "repairRounds":  1,
+                                                                                  "tokens":  {
+                                                                                                 "input":  904,
+                                                                                                 "output":  100,
+                                                                                                 "cacheRead":  0,
+                                                                                                 "cacheWrite":  0,
+                                                                                                 "total":  1004
+                                                                                             }
+                                                                              },
+                                                                    "evidenceValidity":  [
+                                                                                             false
+                                                                                         ],
+                                                                    "pendingActionStates":  [
+
+                                                                                            ],
+                                                                    "events":  [
+                                                                                   "source_received",
+                                                                                   "proposal_compiled",
+                                                                                   "approved",
+                                                                                   "finalization_interrupted"
+                                                                               ]
+                                                                },
+                                                 "afterSecond":  {
+                                                                     "state":  "FAILED",
+                                                                     "activeAssignmentId":  null,
+                                                                     "failureReason":  "Finalization was interrupted; evidence was invalidated and no verification or review operation was replayed.",
+                                                                     "usage":  {
+                                                                                   "activeMs":  60000,
+                                                                                   "repairRounds":  1,
+                                                                                   "tokens":  {
+                                                                                                  "input":  904,
+                                                                                                  "output":  100,
+                                                                                                  "cacheRead":  0,
+                                                                                                  "cacheWrite":  0,
+                                                                                                  "total":  1004
+                                                                                              }
+                                                                               },
+                                                                     "evidenceValidity":  [
+                                                                                              false
+                                                                                          ],
+                                                                     "pendingActionStates":  [
+
+                                                                                             ],
+                                                                     "events":  [
+                                                                                    "source_received",
+                                                                                    "proposal_compiled",
+                                                                                    "approved",
+                                                                                    "finalization_interrupted"
+                                                                                ]
+                                                                 },
+                                                 "accountingUnchangedAcrossRestarts":  true,
+                                                 "processRuns":  {
+                                                                     "first":  {
+                                                                                   "stdoutSha256":  "2f4806343b166725b20bd91f3e3c6b824eec42ca745c8523501fad757e885663",
+                                                                                   "stderrSha256":  "c0394b7dba0eaebeb136677e9b7246b3607a8a173e8fbe144ff5269e22ffdd82",
+                                                                                   "exitCode":  null
+                                                                               },
+                                                                     "second":  {
+                                                                                    "stdoutSha256":  "2f4806343b166725b20bd91f3e3c6b824eec42ca745c8523501fad757e885663",
+                                                                                    "stderrSha256":  "59c4fc8217075219d02e1bd820167bc50741c2358f2062f246253927d3c92f8a",
+                                                                                    "exitCode":  null
+                                                                                }
+                                                                 }
+                                             }
+                                         ],
+                              "notes":  [
+                                            "Every stage used a separate temporary database, loopback ControlPlane port, Broker port, and named pipe.",
+                                            "The stage label is persisted fixture state; model and tool processes are not claimed as executed by this probe.",
+                                            "Each isolated ControlPlane process performed a real startup, interruptActive() recovery pass, and shutdown."
+                                        ],
+                              "exitCode":  0
+                          }
+            },
+    "a46":  {
+                "status":  "PASS",
+                "resultHashValid":  true,
+                "resultPath":  "C:\\PiSuperAgent-M3\\data\\acceptance\\os-20261201-191337\\a46\\a46-isolation-production.json",
+                "probe":  null
+            },
+    "workerIntegration":  {
+                              "exitCode":  0,
+                              "checks":  [
+                                             {
+                                                 "name":  "powershell_scoped_environment_executes_native_exe",
+                                                 "status":  "PASS"
+                                             },
+                                             {
+                                                 "name":  "verification_job_pass",
+                                                 "status":  "PASS"
+                                             },
+                                             {
+                                                 "name":  "verification_job_timeout_kills_tree",
+                                                 "status":  "PASS",
+                                                 "parent":  15108,
+                                                 "child":  8344
+                                             },
+                                             {
+                                                 "name":  "rpc_job_disconnect_kills_tree",
+                                                 "status":  "PASS",
+                                                 "parent":  10912,
+                                                 "child":  17848
+                                             },
+                                             {
+                                                 "name":  "named_pipe_prepare_verify_replay_stop",
+                                                 "status":  "PASS",
+                                                 "checkRunId":  "236bef6d-d10c-4e17-84ef-5fa121ca214f",
+                                                 "runtimeDigest":  "e4d028d8e780ba6a8f6013841ea517024509241c5a8d17e20a8f835453e4bb2f",
+                                                 "operationReplaySideEffects":  1,
+                                                 "verificationRunsObserved":  1
+                                             },
+                                             {
+                                                 "name":  "lease_generation_fences_previous_assignment",
+                                                 "status":  "PASS",
+                                                 "staleRejected":  true,
+                                                 "activeAssignmentId":  "a64d2f90-f634-43cb-b670-00c18cde2385",
+                                                 "activeLeaseGeneration":  2
+                                             }
+                                         ],
+                              "evidencePath":  "C:\\PiSuperAgent-M3\\data\\acceptance\\os-20261201-191337\\worker\\worker-integration-production.json",
+                              "evidenceHashValid":  true
+                          },
+    "taskIdsBefore":  {
+
+                      },
+    "taskIdsAfter":  {
+
+                     },
+    "workerProcesses":  [
+                            {
+                                "pid":  5348,
+                                "parentPid":  1776,
+                                "user":  "ACCEPTANCE-NODE-01\\pi-worker",
+                                "executablePath":  "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+                            },
+                            {
+                                "pid":  7672,
+                                "parentPid":  5348,
+                                "user":  "ACCEPTANCE-NODE-01\\pi-worker",
+                                "executablePath":  "D:\\CodexTools\\node-v24.14.1-win-x64\\node.exe"
+                            },
+                            {
+                                "pid":  13076,
+                                "parentPid":  1776,
+                                "user":  "ACCEPTANCE-NODE-01\\pi-worker",
+                                "executablePath":  "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+                            },
+                            {
+                                "pid":  11832,
+                                "parentPid":  13076,
+                                "user":  "ACCEPTANCE-NODE-01\\pi-worker",
+                                "executablePath":  "D:\\CodexTools\\node-v24.14.1-win-x64\\node.exe"
+                            }
+                        ]
+}

@@ -1,0 +1,20 @@
+node_modules/
+dist/
+var/
+.env
+.env.*
+!.env.example
+*.log
+# Evidence logs are durable records and must be committable wherever they land under evidence/,
+# not only at its top level; the previous single-level negation silently ignored subdir logs that
+# GATES.md cites by path.
+!verification/reports/evidence/**/*.log
+playwright-report/
+test-results/
+.panel-fixture-current
+.real-panel-fixture-current
+$null
+artifacts/
+.panel-fixture-*/
+.s24-*/
+.claude/

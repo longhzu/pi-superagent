@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src", "lib": ["ES2023", "DOM"], "types": ["node", "vitest/globals"] },
+  "include": ["src/**/*.ts"]
+}

@@ -1,0 +1,26 @@
+role      calls  reserved  settled  ratio   observed tokens-per-char (min..max of per-call bounds)
+Router        6     66033    23996  0.3634   0.1814 .. 0.8881
+Worker       98   2538396   378251  0.1490   0.2370 .. 0.5247
+TOTAL     104 calls, reserved 2604429, settled 402247, ratio 0.1544
+
+mean observed rate: 0.3141 tokens/char
+highest per-call lower bound (proposed conservative figure): 0.2966
+current: 1.7521  -> proposed is 5.91x smaller
+
+Reviewer ceiling 30000 / proposed rate => max body chars 73526 (was 12446)
+provenance: derived from sealed broker audit /home/operator/q23-audit-all.jsonl model qwen3.8-flash n=104 calls
+role      max required tokens-per-char   (worst call)
+Router      0.5671   body=5464 settled=5147 outReserve=2048
+Worker      0.2632   body=29155 settled=9721 outReserve=2048
+
+smallest coefficient covering every observed call: 0.5671
+Worker-only (n=98 calls): 0.2632
+Reviewer observations: NONE - no Reviewer call has ever been admitted, so its rate is unmeasured
+current 1.7521 -> proposed 0.5671 (3.09x smaller)
+
+what the Reviewer role ceiling of 30000 would then admit (output reserve 8192):
+  body  20000 chars: reserved   43235 (old, refused) vs   19535 (new, admitted)
+  body  32300 chars: reserved   64786 (old, refused) vs   26511 (new, admitted)
+  body  50000 chars: reserved   95798 (old, refused) vs   36550 (new, refused)
+  body  73526 chars: reserved  137018 (old, refused) vs   49892 (new, refused)
+  max admissible body under 30000: old 12446 chars, new 38452 chars

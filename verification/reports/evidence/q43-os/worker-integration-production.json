@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "0.1",
+  "collectedAt": "2026-12-01T11:21:47.764Z",
+  "host": "ACCEPTANCE-NODE-01",
+  "simulated": false,
+  "evidenceKind": "target_worker_process_integration",
+  "modelExecuted": false,
+  "matrix": [
+    {
+      "id": "A47",
+      "status": "PASS",
+      "evidence": "Windows Job Object abort/disconnect cleanup plus stale lease fencing."
+    }
+  ],
+  "checks": [
+    {
+      "name": "powershell_scoped_environment_executes_native_exe",
+      "status": "PASS"
+    },
+    {
+      "name": "verification_job_pass",
+      "status": "PASS"
+    },
+    {
+      "name": "verification_job_timeout_kills_tree",
+      "status": "PASS",
+      "parent": 15108,
+      "child": 8344
+    },
+    {
+      "name": "rpc_job_disconnect_kills_tree",
+      "status": "PASS",
+      "parent": 10912,
+      "child": 17848
+    },
+    {
+      "name": "named_pipe_prepare_verify_replay_stop",
+      "status": "PASS",
+      "checkRunId": "236bef6d-d10c-4e17-84ef-5fa121ca214f",
+      "runtimeDigest": "e4d028d8e780ba6a8f6013841ea517024509241c5a8d17e20a8f835453e4bb2f",
+      "operationReplaySideEffects": 1,
+      "verificationRunsObserved": 1
+    },
+    {
+      "name": "lease_generation_fences_previous_assignment",
+      "status": "PASS",
+      "staleRejected": true,
+      "activeAssignmentId": "a64d2f90-f634-43cb-b670-00c18cde2385",
+      "activeLeaseGeneration": 2
+    }
+  ]
+}

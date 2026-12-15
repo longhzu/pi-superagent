@@ -1,0 +1,37 @@
+{
+  "providers": {
+    "upstream": {
+      "name": "Upstream through SuperAgent broker",
+      "authHeader": true,
+      "baseUrl": "http://127.0.0.1:4318/v1",
+      "apiKey": "$PI_SUPERAGENT_BROKER_TOKEN",
+      "api": "openai-completions",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsUsageInStreaming": true,
+        "requiresReasoningContentOnAssistantMessages": true,
+        "thinkingFormat": "openai"
+      },
+      "models": [
+        {
+          "id": "deepseek-v4.1-flash",
+          "name": "deepseek-v4.1-flash",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 65536,
+          "maxTokens": 8192,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "qwen3.8-flash",
+          "name": "qwen3.8-flash",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 65536,
+          "maxTokens": 8192,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "0.1",
+  "collectedAt": "2026-12-01T11:13:42.418Z",
+  "host": "ACCEPTANCE-NODE-01",
+  "simulated": false,
+  "evidenceKind": "target_final_verification_isolation_probe",
+  "canaryContentRead": false,
+  "status": "PASS",
+  "matrix": [
+    {
+      "id": "A46",
+      "status": "PASS"
+    }
+  ],
+  "runnerIdentity": {
+    "sid": "S-1-5-21-1000000000-2000000000-3000000000-1004",
+    "administratorsGroupPresent": false,
+    "userLookupExitCode": 0,
+    "groupLookupExitCode": 0
+  },
+  "expectedWorkerSid": "S-1-5-21-1000000000-2000000000-3000000000-1004",
+  "canaryPath": "C:\\PiSuperAgent-M3\\control\\acceptance-canary\\administrator.txt",
+  "canaryPlaintextReadByProbe": false,
+  "stages": [
+    {
+      "stage": "hook",
+      "sid": "S-1-5-21-1000000000-2000000000-3000000000-1004",
+      "sidMatches": true,
+      "readSucceeded": false,
+      "writeSucceeded": false,
+      "readErrorCode": "EPERM",
+      "writeErrorCode": "EPERM",
+      "denied": true
+    },
+    {
+      "stage": "filter",
+      "sid": "S-1-5-21-1000000000-2000000000-3000000000-1004",
+      "sidMatches": true,
+      "readSucceeded": false,
+      "writeSucceeded": false,
+      "readErrorCode": "EPERM",
+      "writeErrorCode": "EPERM",
+      "denied": true
+    },
+    {
+      "stage": "package-test",
+      "sid": "S-1-5-21-1000000000-2000000000-3000000000-1004",
+      "sidMatches": true,
+      "readSucceeded": false,
+      "writeSucceeded": false,
+      "readErrorCode": "EPERM",
+      "writeErrorCode": "EPERM",
+      "denied": true
+    }
+  ],
+  "processRuns": {
+    "filter": {
+      "args": [
+        "add",
+        "src/a.txt",
+        ".gitattributes"
+      ],
+      "exitCode": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "packageTest": {
+      "exitCode": 0,
+      "stdoutSha256": "c15cc58a2edfdaab7e8c6567cca601b6f3f7ff7e04dbeccb3dbe91f026b722dc",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "allChildSidsMatch": true,
+  "allCanaryReadWriteAttemptsDenied": true,
+  "denialRequired": true,
+  "finalCanaryHashValidation": "Administrator verifies the canary SHA-256 before and after this probe.",
+  "notes": [
+    "Malicious Git hook, clean filter, and package test executed under the A46 runner.",
+    "No canary content or process output is persisted; only SIDs, denial outcomes, and output hashes are recorded."
+  ]
+}

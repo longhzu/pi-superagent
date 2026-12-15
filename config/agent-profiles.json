@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "0.1",
+  "profiles": [
+    {
+      "profileId": "pi-legacy-worker",
+      "executorKind": "pi",
+      "purpose": "worker",
+      "riskTier": "standard",
+      "requestedModelAlias": "deepseek-v4.1-flash",
+      "resolvedProvider": "upstream",
+      "resolvedModelId": "deepseek-v4.1-flash",
+      "requestedReasoning": "default",
+      "effectiveReasoning": "default",
+      "metered": true,
+      "status": "VERIFIED",
+      "adapterVersion": "pi-rpc-1"
+    },
+    {
+      "profileId": "pi-legacy-reviewer",
+      "executorKind": "pi",
+      "purpose": "reviewer",
+      "riskTier": "standard",
+      "requestedModelAlias": "deepseek-v4.1-flash",
+      "resolvedProvider": "upstream",
+      "resolvedModelId": "deepseek-v4.1-flash",
+      "requestedReasoning": "default",
+      "effectiveReasoning": "default",
+      "metered": true,
+      "status": "VERIFIED",
+      "adapterVersion": "pi-rpc-1"
+    },
+    {
+      "profileId": "codex-gpt-6-astra-standard",
+      "executorKind": "codex",
+      "purpose": "worker",
+      "riskTier": "standard",
+      "requestedModelAlias": "gpt-6-astra",
+      "resolvedProvider": "custom",
+      "resolvedModelId": "gpt-6-astra",
+      "requestedReasoning": "xhigh",
+      "effectiveReasoning": "xhigh",
+      "metered": true,
+      "status": "UNVERIFIED",
+      "adapterVersion": "codex-exec-2"
+    },
+    {
+      "profileId": "codex-gpt-6-astra-high",
+      "executorKind": "codex",
+      "purpose": "worker",
+      "riskTier": "high",
+      "requestedModelAlias": "gpt-6-astra",
+      "resolvedProvider": "custom",
+      "resolvedModelId": "gpt-6-astra",
+      "requestedReasoning": "max",
+      "effectiveReasoning": "max",
+      "metered": false,
+      "status": "UNVERIFIED",
+      "adapterVersion": "codex-exec-2"
+    },
+    {
+      "profileId": "claude-glm-5-3-flash-standard",
+      "executorKind": "claude",
+      "purpose": "reviewer",
+      "riskTier": "standard",
+      "requestedModelAlias": "glm-5.3-flash",
+      "resolvedProvider": "unknown",
+      "resolvedModelId": "UNRESOLVED",
+      "requestedReasoning": "max",
+      "effectiveReasoning": "UNSUPPORTED",
+      "metered": true,
+      "status": "UNSUPPORTED",
+      "adapterVersion": "claude-adapter-unavailable"
+    },
+    {
+      "profileId": "opencode-deepseek-flash-standard",
+      "executorKind": "opencode",
+      "purpose": "worker",
+      "riskTier": "standard",
+      "requestedModelAlias": "deepseek-flash",
+      "resolvedProvider": "unknown",
+      "resolvedModelId": "UNRESOLVED",
+      "requestedReasoning": "max",
+      "effectiveReasoning": "UNSUPPORTED",
+      "metered": true,
+      "status": "UNSUPPORTED",
+      "adapterVersion": "opencode-adapter-unavailable"
+    }
+  ]
+}

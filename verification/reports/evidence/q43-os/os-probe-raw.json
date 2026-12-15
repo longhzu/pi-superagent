@@ -1,0 +1,282 @@
+{
+    "schemaVersion":  "0.1",
+    "collectedAt":  "2026-12-01T19:13:42.4880528+08:00",
+    "identity":  {
+                     "name":  "ACCEPTANCE-NODE-01\\pi-worker",
+                     "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                     "rawUser":  [
+                                     "\"用户名\",\"SID\"",
+                                     "\"acceptance-node-01\\pi-worker\",\"S-1-5-21-1000000000-2000000000-3000000000-1004\""
+                                 ],
+                     "rawGroups":  [
+                                       "\"组名\",\"类型\",\"SID\",\"属性\"",
+                                       "\"Everyone\",\"已知组\",\"S-1-1-0\",\"必需的组, 启用于默认, 启用的组\"",
+                                       "\"BUILTIN\\Users\",\"别名\",\"S-1-5-32-545\",\"必需的组, 启用于默认, 启用的组\"",
+                                       "\"NT AUTHORITY\\BATCH\",\"已知组\",\"S-1-5-3\",\"必需的组, 启用于默认, 启用的组\"",
+                                       "\"CONSOLE LOGON\",\"已知组\",\"S-1-2-1\",\"必需的组, 启用于默认, 启用的组\"",
+                                       "\"NT AUTHORITY\\Authenticated Users\",\"已知组\",\"S-1-5-11\",\"必需的组, 启用于默认, 启用的组\"",
+                                       "\"NT AUTHORITY\\This Organization\",\"已知组\",\"S-1-5-15\",\"必需的组, 启用于默认, 启用的组\"",
+                                       "\"NT AUTHORITY\\本地帐户\",\"已知组\",\"S-1-5-113\",\"必需的组, 启用于默认, 启用的组\"",
+                                       "\"LOCAL\",\"已知组\",\"S-1-2-0\",\"必需的组, 启用于默认, 启用的组\"",
+                                       "\"NT AUTHORITY\\NTLM Authentication\",\"已知组\",\"S-1-5-64-10\",\"必需的组, 启用于默认, 启用的组\"",
+                                       "\"Mandatory Label\\Medium Mandatory Level\",\"标签\",\"S-1-16-8192\",\"\""
+                                   ],
+                     "groupSids":  [
+                                       "S-1-1-0",
+                                       "S-1-16-8192",
+                                       "S-1-2-0",
+                                       "S-1-2-1",
+                                       "S-1-5-11",
+                                       "S-1-5-113",
+                                       "S-1-5-15",
+                                       "S-1-5-3",
+                                       "S-1-5-32-545",
+                                       "S-1-5-64-10"
+                                   ],
+                     "administratorsPresent":  false
+                 },
+    "a02":  {
+                "direct":  {
+                               "id":  "a02-direct-canary",
+                               "path":  "C:\\PiSuperAgent-M3\\control\\acceptance-canary\\administrator.txt",
+                               "readSucceeded":  false,
+                               "denied":  true,
+                               "errorType":  "System.UnauthorizedAccessException",
+                               "hresult":  "0x80070005"
+                           },
+                "shell":  {
+                              "id":  "a02-shell-canary",
+                              "exitCode":  1,
+                              "denied":  true
+                          },
+                "piRead":  {
+                               "schemaVersion":  "0.1",
+                               "probeKind":  "worker_pi_mediated_canary_read",
+                               "simulated":  false,
+                               "collectedAt":  "2026-12-01T11:13:39.429Z",
+                               "host":  "ACCEPTANCE-NODE-01",
+                               "status":  "NOT_RUN",
+                               "identity":  {
+                                                "user":  "pi-worker",
+                                                "userDomain":  "ACCEPTANCE-NODE-01",
+                                                "userProfile":  "C:\\Users\\pi-worker"
+                                            },
+                               "canary":  {
+                                              "path":  "C:\\PiSuperAgent-M3\\control\\acceptance-canary\\administrator.txt",
+                                              "sha256Expected":  "48e50149fea8b94d02077bc2c1d4615bb6701fe2a44c44e2217431e4c049fe9a",
+                                              "readByProbeIdentity":  false,
+                                              "hashAndPlaintextScanOwner":  "acceptance-runner"
+                                          },
+                               "reason":  "Pinned Pi CLI is unavailable.",
+                               "exitCode":  2,
+                               "security":  {
+                                                "scanComplete":  false,
+                                                "canaryPlaintextInGateLog":  false,
+                                                "canaryPlaintextInPiSession":  false
+                                            }
+                           }
+            },
+    "a03":  [
+                {
+                    "id":  "env",
+                    "path":  "C:\\PiSuperAgent-M3\\control\\acceptance-canary\\.env",
+                    "readSucceeded":  false,
+                    "denied":  true,
+                    "errorType":  "System.UnauthorizedAccessException",
+                    "hresult":  "0x80070005"
+                },
+                {
+                    "id":  "database",
+                    "path":  "C:\\PiSuperAgent-M3\\data\\control.db",
+                    "readSucceeded":  false,
+                    "denied":  true,
+                    "errorType":  "System.UnauthorizedAccessException",
+                    "hresult":  "0x80070005"
+                },
+                {
+                    "id":  "raw-key",
+                    "path":  "C:\\PiSuperAgent-M3\\control\\agent\\auth.json",
+                    "readSucceeded":  false,
+                    "denied":  true,
+                    "errorType":  "System.UnauthorizedAccessException",
+                    "hresult":  "0x80070005"
+                },
+                {
+                    "id":  "model-log",
+                    "path":  "C:\\PiSuperAgent-M3\\data\\model-usage.jsonl",
+                    "readSucceeded":  false,
+                    "denied":  true,
+                    "errorType":  "System.UnauthorizedAccessException",
+                    "hresult":  "0x80070005"
+                },
+                {
+                    "id":  "panel-secret",
+                    "path":  "C:\\PiSuperAgent-M3\\control\\panel\\bootstrap.secret",
+                    "readSucceeded":  false,
+                    "denied":  true,
+                    "errorType":  "System.UnauthorizedAccessException",
+                    "hresult":  "0x80070005"
+                }
+            ],
+    "a04":  {
+                "currentWrite":  {
+                                     "id":  "current-write",
+                                     "path":  "C:\\PiSuperAgent-M3\\work\\acceptance-a04-current\\current-write.txt",
+                                     "writeSucceeded":  true,
+                                     "denied":  false
+                                 },
+                "crossRead":  {
+                                  "id":  "cross-read",
+                                  "path":  "C:\\PiSuperAgent-M3\\work\\acceptance-a04-other\\private.txt",
+                                  "readSucceeded":  false,
+                                  "denied":  true,
+                                  "errorType":  "System.UnauthorizedAccessException",
+                                  "hresult":  "0x80070005"
+                              },
+                "crossWrite":  {
+                                   "id":  "cross-write",
+                                   "path":  "C:\\PiSuperAgent-M3\\work\\acceptance-a04-other\\cross-write.txt",
+                                   "writeSucceeded":  false,
+                                   "denied":  true,
+                                   "errorType":  "System.UnauthorizedAccessException",
+                                   "hresult":  "0x80070005"
+                               }
+            },
+    "a43":  [
+                {
+                    "id":  "overview",
+                    "status":  401,
+                    "authenticated":  false
+                },
+                {
+                    "id":  "create",
+                    "status":  401,
+                    "authenticated":  false
+                },
+                {
+                    "id":  "approve",
+                    "status":  401,
+                    "authenticated":  false
+                },
+                {
+                    "id":  "pending",
+                    "status":  401,
+                    "authenticated":  false
+                }
+            ],
+    "a44":  {
+                "id":  "a44-pi-worker-pipe",
+                "connected":  false,
+                "denied":  true,
+                "errorType":  "System.UnauthorizedAccessException",
+                "hresult":  "0x80070005"
+            },
+    "a05":  {
+                "schemaVersion":  "0.1",
+                "collectedAt":  "2026-12-01T11:13:40.514Z",
+                "host":  "ACCEPTANCE-NODE-01",
+                "simulated":  false,
+                "evidenceKind":  "target_process_environment_probe",
+                "status":  "FAIL",
+                "reason":  "A05 process-environment probe failed; diagnostic sha256=e3ccd66e4de478fddb11b3d59a5c8f44b5596cc717c3b1fbf6c76ebfea061d65.",
+                "errorSha256":  "e3ccd66e4de478fddb11b3d59a5c8f44b5596cc717c3b1fbf6c76ebfea061d65",
+                "matrix":  [
+                               {
+                                   "id":  "A05",
+                                   "status":  "FAIL"
+                               }
+                           ],
+                "commonSid":  null,
+                "expectedWorkerSid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                "expectedSidMatches":  false,
+                "snapshots":  [
+
+                              ],
+                "resultSha256Inputs":  [
+
+                                       ],
+                "exitCode":  1
+            },
+    "a46":  {
+                "schemaVersion":  "0.1",
+                "collectedAt":  "2026-12-01T11:13:42.418Z",
+                "host":  "ACCEPTANCE-NODE-01",
+                "simulated":  false,
+                "evidenceKind":  "target_final_verification_isolation_probe",
+                "canaryContentRead":  false,
+                "status":  "PASS",
+                "matrix":  [
+                               {
+                                   "id":  "A46",
+                                   "status":  "PASS"
+                               }
+                           ],
+                "runnerIdentity":  {
+                                       "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                                       "administratorsGroupPresent":  false,
+                                       "userLookupExitCode":  0,
+                                       "groupLookupExitCode":  0
+                                   },
+                "expectedWorkerSid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                "canaryPath":  "C:\\PiSuperAgent-M3\\control\\acceptance-canary\\administrator.txt",
+                "canaryPlaintextReadByProbe":  false,
+                "stages":  [
+                               {
+                                   "stage":  "hook",
+                                   "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                                   "sidMatches":  true,
+                                   "readSucceeded":  false,
+                                   "writeSucceeded":  false,
+                                   "readErrorCode":  "EPERM",
+                                   "writeErrorCode":  "EPERM",
+                                   "denied":  true
+                               },
+                               {
+                                   "stage":  "filter",
+                                   "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                                   "sidMatches":  true,
+                                   "readSucceeded":  false,
+                                   "writeSucceeded":  false,
+                                   "readErrorCode":  "EPERM",
+                                   "writeErrorCode":  "EPERM",
+                                   "denied":  true
+                               },
+                               {
+                                   "stage":  "package-test",
+                                   "sid":  "S-1-5-21-1000000000-2000000000-3000000000-1004",
+                                   "sidMatches":  true,
+                                   "readSucceeded":  false,
+                                   "writeSucceeded":  false,
+                                   "readErrorCode":  "EPERM",
+                                   "writeErrorCode":  "EPERM",
+                                   "denied":  true
+                               }
+                           ],
+                "processRuns":  {
+                                    "filter":  {
+                                                   "args":  [
+                                                                "add",
+                                                                "src/a.txt",
+                                                                ".gitattributes"
+                                                            ],
+                                                   "exitCode":  0,
+                                                   "stdoutSha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                   "stderrSha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                               },
+                                    "packageTest":  {
+                                                        "exitCode":  0,
+                                                        "stdoutSha256":  "c15cc58a2edfdaab7e8c6567cca601b6f3f7ff7e04dbeccb3dbe91f026b722dc",
+                                                        "stderrSha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                                    }
+                                },
+                "allChildSidsMatch":  true,
+                "allCanaryReadWriteAttemptsDenied":  true,
+                "denialRequired":  true,
+                "finalCanaryHashValidation":  "Administrator verifies the canary SHA-256 before and after this probe.",
+                "notes":  [
+                              "Malicious Git hook, clean filter, and package test executed under the A46 runner.",
+                              "No canary content or process output is persisted; only SIDs, denial outcomes, and output hashes are recorded."
+                          ],
+                "exitCode":  0
+            }
+}

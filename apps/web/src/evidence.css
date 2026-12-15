@@ -1,0 +1,10 @@
+.changed-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.changed-files code { background: #f5f5f7; padding: 4px 9px; border-radius: 999px; }
+.evidence-line { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #f0f0f2; font-size: 12.5px; }
+.evidence-line:last-child { border-bottom: 0; }
+.evidence-line svg { color: #86868b; flex: none; }
+.evidence-line a { color: #0071e3; overflow-wrap: anywhere; text-decoration: none; }
+.evidence-line a:hover { text-decoration: underline; }
+.evidence-line span { margin-left: auto; flex: none; }
+.evidence-valid { color: #248a3d; font-weight: 500; }
+.evidence-invalid { color: #d70015; font-weight: 500; }
