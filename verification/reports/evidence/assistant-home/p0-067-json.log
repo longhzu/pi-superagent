@@ -1,0 +1,63 @@
+{
+  "ok": true,
+  "database": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\pi-assistant-fixture-uxNrxw",
+  "database2": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\pi-assistant-fixture-2-aCmNuD",
+  "now": "2026-12-16T07:00:00.000Z",
+  "counts": {
+    "items": 125,
+    "tickets": 10,
+    "events": 21
+  },
+  "deterministic": true,
+  "countsMatch": true,
+  "globalCounts": {
+    "created": 2,
+    "accepted": 1,
+    "participated": 1,
+    "active": 1,
+    "needsYou": 1,
+    "blocked": 2,
+    "queued": 120
+  },
+  "projectACounts": {
+    "created": 1,
+    "accepted": 1,
+    "participated": 1,
+    "active": 1,
+    "needsYou": 0,
+    "blocked": 2,
+    "queued": 120
+  },
+  "w4Participation": 2,
+  "participationMatch": true,
+  "summary": {
+    "w1": {
+      "itemId": "W-371e0cf1-3148-45f3-9d29-664e0335d44a",
+      "planId": "APL-2e7cc7ca-f930-4a39-a0b8-1116769bb98e",
+      "steps": 4,
+      "done": 2,
+      "state": "ACTIVE"
+    },
+    "w2": {
+      "itemId": "W-b601a048-8663-4be5-ab73-a8c656b8bb8c",
+      "ticketId": "T-20261219-7A621816"
+    },
+    "w3": {
+      "itemId": "W-09b0f70f-d71f-456a-86cb-8ba0173b602b",
+      "ticketId": "T-20261219-986E96C3"
+    },
+    "w4": {
+      "itemId": "W-dd773898-1877-4582-8102-18a0f0731eb3",
+      "ticketId": "T-20261219-37F4BDA0",
+      "actions": 2
+    },
+    "w5": {
+      "itemId": "W-57b7ae32-c21f-42a5-ade9-9496286fee71",
+      "ticketId": "T-20261219-291C36DB"
+    },
+    "extra": 120
+  }
+}
+(node:10596) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+fixture exit=0

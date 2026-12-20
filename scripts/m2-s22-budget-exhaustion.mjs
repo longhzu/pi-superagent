@@ -159,7 +159,7 @@ function createParentFixture({ Store, createMandate, databasePath }) {
       tokenLimit: 200_000,
       roleReservations: { Router: 20_000, Worker: 150_000, Reviewer: 30_000 },
     },
-    model: { provider: "upstream", name: acceptanceModel },
+    model: { provider: "caopi", name: acceptanceModel },
     remoteWrite: false,
     productionAccess: false,
   };
@@ -219,7 +219,7 @@ function createParentFixture({ Store, createMandate, databasePath }) {
 
 async function main() {
   if (!authFile || !existsSync(authFile)) {
-    throw new Error("PI_SUPERAGENT_AUTH_FILE must point to the real Administrator upstream credential for this real-upstream acceptance.");
+    throw new Error("PI_SUPERAGENT_AUTH_FILE must point to the real Administrator caopi credential for this real-upstream acceptance.");
   }
   if (existsSync(runRoot)) rmSync(runRoot, { recursive: true, force: true });
   mkdirSync(runRoot, { recursive: true });
@@ -486,7 +486,7 @@ async function main() {
         agentNodeCountAfterFence: agentCountAfterFence,
       },
       notes: [
-        "Every model call went through the production ModelBroker to the real upstream upstream with the Administrator credential; nothing was simulated.",
+        "Every model call went through the production ModelBroker to the real caopi upstream with the Administrator credential; nothing was simulated.",
         "Dense-CJK padding sized by a real calibration probe made actual input tokens exceed the broker's conservative reservation estimate.",
         "Real settled usage (or the real reservation rejection) crossed the shared 150,000 Worker role reservation and closed the Mandate fence.",
         "The post-exhaustion model call and delegation were both rejected with BUDGET_FENCE_STATE_BUDGET_EXHAUSTED before reaching the upstream or runtime.",

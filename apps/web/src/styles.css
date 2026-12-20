@@ -529,3 +529,103 @@ input[readonly], textarea[readonly] { background: #f5f5f7; color: #57575c; borde
 .assistant-plan-steps { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13px }
 .assistant-plan-steps li { display: flex; align-items: center; justify-content: space-between; gap: 10px }
 .assistant-plan-steps small { color: var(--muted) }
+
+/* ---------- 新版助理首页（P0-055..065） ---------- */
+.assistant-focus { display: grid; gap: 6px; margin: 10px 0; min-width: 0 }
+.assistant-focus p { margin: 0; overflow-wrap: anywhere; min-width: 0 }
+.assistant-focus .button { margin-left: 8px }
+.assistant-focus-empty { padding: 8px 0 }
+.assistant-decisions { margin: 10px 0; display: grid; gap: 6px }
+.assistant-decisions ul { margin: 0; padding-left: 18px; display: grid; gap: 6px }
+.assistant-decisions li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere }
+.metric-button { cursor: pointer; font: inherit; text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 4px; min-width: 0 }
+.metric-button:hover { border-color: var(--green) }
+.metric-button strong { font-size: 26px }
+.metric-button span { color: var(--muted); font-size: 12.5px }
+.assistant-home-actions { margin-top: 10px; display: flex; gap: 8px }
+.assistant-home-list { margin-top: 10px }
+.assistant-home-list ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px }
+.history-drawer, .evidence-drawer { max-width: 720px; width: calc(100% - 32px); max-height: 86vh; overflow: auto }
+.history-list { margin: 10px 0; padding-left: 18px; display: grid; gap: 6px }
+.history-list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere }
+.evidence-drawer ol, .evidence-drawer ul { padding-left: 18px; display: grid; gap: 6px }
+.evidence-drawer li { overflow-wrap: anywhere }
+.stop-panel { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border, #ddd); display: grid; gap: 8px }
+.stop-panel .stop-inflight { padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere }
+.stop-panel .stop-scope { display: grid; gap: 6px; border: 1px solid var(--border, #ddd); padding: 8px }
+.stop-panel .stop-scope label { display: flex; gap: 6px; align-items: flex-start; overflow-wrap: anywhere }
+.stop-panel .stop-result { padding: 8px; border: 1px solid var(--border, #ddd); display: grid; gap: 6px }
+.stop-panel .stop-result ul { padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere }
+.review-feedback-panel { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: grid; gap: 10px; min-width: 0 }
+.review-feedback-panel .section-note { margin: 0 }
+.review-feedback-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0 }
+.review-feedback-heading > .button { margin-left: auto }
+.review-context-meta { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px }
+.review-context-meta label { display: flex; align-items: center; gap: 7px; margin: 0; font-weight: 400 }
+.review-context-meta select { width: auto; max-width: 100%; min-width: 180px; padding: 7px 9px; border-radius: 8px; font-size: 12.5px }
+.review-session-card, .review-session-empty, .review-warning, .review-confirm, .review-submit-result {
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fbfbfd;
+  display: grid; gap: 8px; min-width: 0;
+}
+.review-session-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0 }
+.review-session-head > span { display: grid; gap: 3px; min-width: 0 }
+.review-session-head strong { font-size: 13px; overflow-wrap: anywhere }
+.review-session-head small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere }
+.review-session-card p, .review-session-empty p, .review-warning p, .review-confirm p, .review-submit-result p { margin: 0; overflow-wrap: anywhere }
+.review-warning { border-color: #efd5ae; background: var(--orange-bg); color: #6c3400 }
+.review-warning > .button { justify-self: start }
+.review-session-empty > .button, .review-audit > .button { justify-self: start }
+.review-manual-open { border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; min-width: 0 }
+.review-manual-open summary { cursor: pointer; font-size: 13px; font-weight: 600 }
+.review-manual-open ol { margin: 9px 0; font-size: 12.5px; line-height: 1.55 }
+.review-description-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0 }
+.review-description-actions .mono { margin-right: auto; overflow-wrap: anywhere }
+.review-manual-open pre { margin: 9px 0 0; padding: 9px; border-radius: 8px; background: #f5f5f7; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 "SF Mono", "Cascadia Code", Consolas, monospace }
+.review-import { border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; display: grid; gap: 8px; min-width: 0 }
+.review-import summary { cursor: pointer; font-size: 13px; font-weight: 600 }
+.review-import[open] summary { margin-bottom: 2px }
+.review-import textarea { width: 100%; min-width: 0; padding: 8px 10px; border-radius: 8px; font: 12px/1.5 "SF Mono", "Cascadia Code", Consolas, monospace }
+.review-editor, .review-audit { display: grid; gap: 8px; min-width: 0 }
+.review-editor-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.review-editor-head strong { font-size: 13px }
+.evidence-drawer .review-feedback-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.review-feedback-list li { padding: 10px; border: 1px solid var(--border); border-radius: 8px; display: grid; gap: 7px; min-width: 0; background: #fff }
+.review-feedback-list li.excluded { background: #fafafa; color: var(--muted) }
+.review-entry-check { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-weight: 500; min-width: 0 }
+.review-entry-check span { overflow-wrap: anywhere }
+.review-feedback-panel input[type="checkbox"] { width: 16px; height: 16px; margin: 1px 0 0; padding: 0; flex: none; accent-color: var(--blue) }
+.review-anchor { color: var(--muted); font: 12px/1.45 "SF Mono", "Cascadia Code", Consolas, monospace; overflow-wrap: anywhere }
+.review-stale { justify-self: start; color: var(--orange); background: var(--orange-bg) }
+.review-relocate { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: #6c3400; font-size: 12.5px }
+.review-relocate > span { margin-right: auto; overflow-wrap: anywhere }
+.review-feedback-list textarea { min-width: 0; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 400 }
+.review-feedback-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.review-feedback-actions .section-note { margin-left: auto }
+.review-alert, .review-status { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere }
+.review-alert { color: var(--red); background: var(--red-bg); border: 1px solid #f6cfcc }
+.review-status { color: var(--green); background: var(--green-bg); border: 1px solid #c7e8ce }
+.review-confirm { border-color: #cfe3fa; background: var(--blue-bg) }
+.review-submit-result { color: var(--green); background: var(--green-bg); border-color: #c7e8ce }
+.review-submit-result > span { font-size: 12.5px; overflow-wrap: anywhere }
+.review-submit-result > span + span { color: var(--muted) }
+.evidence-drawer .review-audit-list { margin: 0; padding-left: 18px; display: grid; gap: 6px }
+.review-audit-list li { display: grid; gap: 2px; overflow-wrap: anywhere }
+.review-audit-list span { font-size: 12.5px }
+.review-audit-list small { color: var(--muted); font-size: 11.5px; line-height: 1.45 }
+@media (max-width: 768px) {
+  .assistant-focus .button { margin-left: 0 }
+  .metric-row { grid-template-columns: 1fr 1fr }
+  .metric-button { padding: 12px }
+  .history-drawer, .evidence-drawer { width: calc(100% - 16px); max-height: 92vh }
+  .review-feedback-heading > .button { margin-left: 0 }
+  .review-session-head { align-items: flex-start; flex-direction: column }
+  .review-context-meta select { width: 100%; min-width: 0 }
+  .review-context-meta label { flex: 1 1 100%; align-items: stretch; flex-direction: column }
+}
+@media (max-width: 480px) {
+  .metric-row { grid-template-columns: 1fr }
+  .assistant-decisions li, .history-list li { flex-direction: column; align-items: start }
+  .review-feedback-actions > .button { flex: 1 1 100% }
+  .review-feedback-actions .section-note { margin-left: 0 }
+  .review-relocate { align-items: stretch; flex-direction: column }
+}

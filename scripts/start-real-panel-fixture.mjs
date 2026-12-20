@@ -1,6 +1,6 @@
 // Real isolated Panel fixture for browser acceptance. Unlike start-panel-fixture.mjs
 // (which uses a simulated upstream), this launches the full real stack on isolated
-// ports: real upstream credential (bytes copied, never logged), real upstream model,
+// ports: real caopi credential (bytes copied, never logged), real upstream model,
 // a real Worker host with a physically ASCII gate extension, and the real Fastify
 // panel. Nothing is simulated. It stays alive until SIGINT/SIGTERM.
 import { spawn, execFileSync } from "node:child_process";
@@ -28,7 +28,7 @@ if (!/^[\x20-\x7E]+$/.test(root)) {
 stage(`root=${root}`);
 const panelPort = Number(process.env.PI_SUPERAGENT_PORT ?? 4333);
 const brokerPort = Number(process.env.PI_SUPERAGENT_BROKER_PORT ?? 4334);
-const realAuthFile = process.env.PI_SUPERAGENT_AUTH_FILE ?? "C:\\Users\\Administrator\\.pi\\agent\\auth.json";
+const realAuthFile = process.env.PI_SUPERAGENT_AUTH_FILE ?? "C:\\PiSuperAgent\\control\\agent\\auth.json";
 const nodeExecutable = process.execPath;
 const powerShellExecutable = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";
 const upstreamTimeoutMs = process.env.PI_SUPERAGENT_UPSTREAM_TIMEOUT_MS ?? "300000";
@@ -112,7 +112,7 @@ const workerHome = path.join(fixture, "worker-home");
 const agentDirectory = path.join(workerHome, "agent");
 mkdirSync(agentDirectory, { recursive: true });
 const models = JSON.parse(readFileSync(path.join(root, "deployment", "worker-models.json"), "utf8"));
-models.providers.upstream.baseUrl = `http://127.0.0.1:${brokerPort}/v1`;
+models.providers.caopi.baseUrl = `http://127.0.0.1:${brokerPort}/v1`;
 writeFileSync(path.join(agentDirectory, "models.json"), `${JSON.stringify(models, null, 2)}\n`, { mode: 0o600 });
 writeFileSync(path.join(agentDirectory, "settings.json"), readFileSync(path.join(root, "deployment", "worker-settings.json"), "utf8"), { mode: 0o600 });
 stage("worker-home-ready");

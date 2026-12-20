@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/review-description.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  03:44:16
+   Duration  211ms (transform 67%, import 18%, tests 8%, worker 7%, environment 1%)
+
+test exit=0

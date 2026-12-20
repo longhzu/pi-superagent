@@ -11,6 +11,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "tsconfig.base.json"
+      - "docs/assistant-fusion/**"
   pull_request:
     paths:
       - ".github/workflows/linux-regression.yml"
@@ -20,6 +21,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "tsconfig.base.json"
+      - "docs/assistant-fusion/**"
 
 permissions:
   contents: read
@@ -39,6 +41,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      # typecheck -> build -> test -> verify:harness in dependency order (A27 and
+      # several suites import dist artifacts, so build must precede test).
+      - run: npm run check
+      - run: node docs/assistant-fusion/smoke.mjs

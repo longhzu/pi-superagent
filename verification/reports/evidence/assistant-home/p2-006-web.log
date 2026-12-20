@@ -1,0 +1,14 @@
+
+> @superagent/web@0.1.0 test
+> vitest run src/assistant/ManualOpenPanel.test.tsx
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  04:03:34
+   Duration  1.66s (environment 91%, transform 3%, import 3%, tests 3%)
+
+web exit=0

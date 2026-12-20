@@ -79,7 +79,7 @@ try {
     && mandate.mandateId === brokerLease.mandateId
     && mandate.ticketId === brokerLease.ticketId
     && mandate.contract?.ticketId === brokerLease.ticketId
-    && mandate.contract.model?.provider === "upstream"
+    && mandate.contract.model?.provider === "caopi"
     && mandate.contract.model?.name === "deepseek-v4.1-flash"
     && /^[a-f0-9]{64}$/i.test(mandate.approvalHash);
   if (!valid) throw new Error("invalid lease");
@@ -90,7 +90,7 @@ const { assignmentId, leaseGeneration, brokerPort, brokerToken, mandate } = brok
 const piAgentDir = path.join(probeDir, "agent");
 mkdirSync(piAgentDir, { recursive: true });
 const models = JSON.parse(readFileSync(path.join(productRoot, "deployment", "worker-models.json"), "utf8"));
-models.providers.upstream.baseUrl = `http://127.0.0.1:${brokerPort}/v1`;
+models.providers.caopi.baseUrl = `http://127.0.0.1:${brokerPort}/v1`;
 writeFileSync(path.join(piAgentDir, "models.json"), `${JSON.stringify(models, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
 writeFileSync(
   path.join(piAgentDir, "settings.json"),
@@ -142,7 +142,7 @@ let failure = null;
 let matchingEvent = null;
 const piAuthPath = path.join(piAgentDir, "auth.json");
 try {
-  writeFileSync(piAuthPath, `${JSON.stringify({ upstream: { type: "api_key", key: brokerToken } })}\n`, { encoding: "utf8", mode: 0o600 });
+  writeFileSync(piAuthPath, `${JSON.stringify({ caopi: { type: "api_key", key: brokerToken } })}\n`, { encoding: "utf8", mode: 0o600 });
   pi = new rpcModule.PiRpcClient(options);
   await pi.start();
   await pi.prompt([

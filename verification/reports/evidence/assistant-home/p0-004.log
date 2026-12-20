@@ -1,0 +1,46 @@
+
+> @superagent/contracts@0.1.0 test
+> node --test --experimental-strip-types test/*.test.ts
+
+✔ canonical JSON sorts recursively and rejects invalid values (1.5328ms)
+✔ mandate binds contract, approver, time, policy and base (2.2229ms)
+✔ enums are frozen and complete (1.8332ms)
+✔ compiles an empty home response (0.2038ms)
+✔ compiles an empty list page and a step-less item (0.2217ms)
+✔ compiles a detail with evidence and activities (0.2214ms)
+✔ read-cursor request shape (0.2096ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 135.9229
+test exit=0
+
+> pi-superagent-mvp@0.1.0 typecheck
+> npm run typecheck --workspaces --if-present
+
+
+> @superagent/server@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @superagent/web@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @superagent/worker-agent@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @superagent/contracts@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+typecheck exit=0
+
+> @superagent/contracts@0.1.0 build
+> tsc -p tsconfig.json
+
+build exit=0

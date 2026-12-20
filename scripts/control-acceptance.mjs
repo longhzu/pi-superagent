@@ -38,7 +38,7 @@ function contract(ticketId = "T-CONTROL-ACCEPTANCE") {
     commands: [{ id: "check", label: "Check", executable: process.execPath, args: ["--version"], timeoutMs: 30000 }],
     acceptance: [{ id: "A1", text: "The fixed check passes", required: true }], baseCommit: "a".repeat(40), policyVersion: "acceptance-v1",
     budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } },
-    model: { provider: "upstream", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
+    model: { provider: "caopi", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
   };
 }
 function proposal() {

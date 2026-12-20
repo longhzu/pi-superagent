@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/offline-sync.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  04:46:16
+   Duration  206ms (transform 64%, import 19%, worker 11%, tests 6%, environment 1%)
+
+test exit=0

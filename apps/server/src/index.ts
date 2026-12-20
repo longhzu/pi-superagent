@@ -5,7 +5,7 @@ import { loadConfig, defaultRootDir } from "./config.js";
 import { Store } from "./store/store.js";
 import { PanelAuth } from "./security/auth.js";
 import { ModelBroker } from "./broker/model-broker.js";
-import { UpstreamRouter } from "./router/router.js";
+import { CaopiRouter } from "./router/router.js";
 import { RouterCoordinator } from "./router/router-coordinator.js";
 import { NamedPipeWorkerClient } from "./worker/worker-client.js";
 import { WorkspaceManager } from "./workspace/workspace-manager.js";
@@ -20,6 +20,7 @@ import { ModelSourceSemanticEvaluator } from "./source/source-decision-processor
 import { GitHubOutboxDispatcher } from "./source/github-outbox-dispatcher.js";
 import { AssistantService } from "./assistant/assistant-service.js";
 import { AssistantOrchestrator } from "./assistant/assistant-orchestrator.js";
+import { runWorkItemReconciliation } from "./assistant/work-item-backfill.js";
 import { StructuredMemoryPort } from "./memory/memory-service.js";
 import { MemoryFacade, UnavailableSemanticMemoryPort, type SemanticMemoryPort } from "./memory/semantic-memory.js";
 import { HindsightSemanticMemoryPort } from "./memory/hindsight-port.js";
@@ -82,7 +83,7 @@ async function main(): Promise<void> {
     : null;
   const delivery = new DeliveryService(config, store, workspaces, worker, broker, memory, sharedMemory);
   const scheduler = new Scheduler(config, store, worker, broker, workspaces, delivery, agents, config.workerSlots, teams, sharedMemory ?? undefined);
-  const router = new UpstreamRouter(store, broker, config.projects);
+  const router = new CaopiRouter(store, broker, config.projects);
   const coordinator = new RouterCoordinator(store, router, 500, 20, config.projects, config.gitExecutable);
   routerCoordinator = coordinator;
   // Keep the live project array so projects registered through the Panel are accepted without a restart.
@@ -139,6 +140,16 @@ async function main(): Promise<void> {
   await app.listen({ host: config.host, port: config.port });
   console.log(`Pi SuperAgent listening on http://${config.host}:${config.port}`);
   console.log(`Administrator bootstrap secret: ${path.join(config.controlDir, "panel", "bootstrap.secret")}`);
+  // P0-027: resumable startup reconciliation runs in the background after the first listen, so
+  // unrelated reads keep serving while the ledger catches up. It never calls a model, the network
+  // or the dispatch path, and a failed batch only keeps coverage partial until the next restart.
+  void runWorkItemReconciliation(store, { batchSize: 25, yieldMs: 10 })
+    .then((result) => {
+      console.log(`Work-item reconciliation finished: ${result.batches} batch(es), ${result.created} new item(s), coverage ${result.coverage}.`);
+    })
+    .catch((error) => {
+      console.error(`Work-item reconciliation batch failed; coverage stays partial: ${error instanceof Error ? error.message : String(error)}`);
+    });
   let closing = false;
   const close = async () => {
     if (closing) return;

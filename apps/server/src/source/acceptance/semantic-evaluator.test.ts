@@ -96,7 +96,7 @@ describe("M3 acceptance semantic evaluator", () => {
   it("refuses a simulated broker for a real semantic evaluation", async () => {
     const home = mkdtempSync(path.join(tmpdir(), "m3-semantic-sim-"));
     const authFile = path.join(home, "auth.json");
-    writeFileSync(authFile, JSON.stringify({ upstream: { type: "api_key", key: "synthetic-test-value" } }));
+    writeFileSync(authFile, JSON.stringify({ caopi: { type: "api_key", key: "synthetic-test-value" } }));
     const store = new Store(path.join(home, "control.db"));
     const runtime = await createSemanticRuntime({
       mode: "real", store, projects: [project], home,
@@ -111,7 +111,7 @@ describe("M3 acceptance semantic evaluator", () => {
   it("drives the production ModelSourceSemanticEvaluator through a live broker", async () => {
     const home = mkdtempSync(path.join(tmpdir(), "m3-semantic-real-"));
     const authFile = path.join(home, "auth.json");
-    writeFileSync(authFile, JSON.stringify({ upstream: { type: "api_key", key: "synthetic-test-value" } }));
+    writeFileSync(authFile, JSON.stringify({ caopi: { type: "api_key", key: "synthetic-test-value" } }));
     const store = new Store(path.join(home, "control.db"));
     const upstream = await stubUpstream({
       action: "PROPOSE_TICKET", confidence: 0.88, rationale: "The report is actionable.",
@@ -186,7 +186,7 @@ describe("M3 acceptance semantic evaluator", () => {
   it("keeps the credential file readable only to the harness", () => {
     const home = mkdtempSync(path.join(tmpdir(), "m3-semantic-auth-"));
     const authFile = path.join(home, "auth.json");
-    writeFileSync(authFile, JSON.stringify({ upstream: { type: "api_key", key: "synthetic-test-value" } }), { mode: 0o600 });
-    assert.equal(JSON.parse(readFileSync(authFile, "utf8")).upstream.type, "api_key");
+    writeFileSync(authFile, JSON.stringify({ caopi: { type: "api_key", key: "synthetic-test-value" } }), { mode: 0o600 });
+    assert.equal(JSON.parse(readFileSync(authFile, "utf8")).caopi.type, "api_key");
   });
 });

@@ -16,7 +16,7 @@
 //   PI_SUPERAGENT_PANEL_URL            e.g. http://127.0.0.1:4333 (must be 127.0.0.1:port)
 //   PI_SUPERAGENT_BOOTSTRAP_FILE       path to .../var/control/panel/bootstrap.secret
 //   PI_SUPERAGENT_UPSTREAM_URL         full .../v1/chat/completions URL
-//   PI_SUPERAGENT_ACCEPTANCE_AUTH_FILE private JSON {"upstream":{"type":"api_key","key":"..."}}
+//   PI_SUPERAGENT_ACCEPTANCE_AUTH_FILE private JSON {"caopi":{"type":"api_key","key":"..."}}
 //
 // Optional:
 //   PI_SUPERAGENT_MODEL                         upstream model id (default deepseek-v4.1-flash)
@@ -70,7 +70,7 @@ Environment:
   PI_SUPERAGENT_PANEL_URL            http://127.0.0.1:<panel port>
   PI_SUPERAGENT_BOOTSTRAP_FILE       <fixture>/var/control/panel/bootstrap.secret
   PI_SUPERAGENT_UPSTREAM_URL         full .../v1/chat/completions URL
-  PI_SUPERAGENT_ACCEPTANCE_AUTH_FILE JSON {"upstream":{"type":"api_key","key":"..."}} (never logged)
+  PI_SUPERAGENT_ACCEPTANCE_AUTH_FILE JSON {"caopi":{"type":"api_key","key":"..."}} (never logged)
   PI_SUPERAGENT_MODEL                upstream model (default ${DEFAULT_MODEL})
   PI_SUPERAGENT_ACCEPTANCE_EVIDENCE_DIR  evidence base dir override
 
@@ -117,10 +117,10 @@ function loadEnvironment() {
   if (!existsSync(authFile)) throw new Error(`Acceptance auth file is missing: ${authFile}`);
   let auth;
   try { auth = JSON.parse(readFileSync(authFile, "utf8")); } catch { throw new Error("Acceptance auth file is not valid JSON."); }
-  if (auth?.upstream?.type !== "api_key" || typeof auth?.upstream?.key !== "string" || !auth.upstream.key) {
-    throw new Error("Acceptance auth file must hold {upstream:{type:'api_key',key}}.");
+  if (auth?.caopi?.type !== "api_key" || typeof auth?.caopi?.key !== "string" || !auth.caopi.key) {
+    throw new Error("Acceptance auth file must hold {caopi:{type:'api_key',key}}.");
   }
-  secrets.apiKey = auth.upstream.key;
+  secrets.apiKey = auth.caopi.key;
 
   const model = env.PI_SUPERAGENT_MODEL?.trim() || DEFAULT_MODEL;
   return {

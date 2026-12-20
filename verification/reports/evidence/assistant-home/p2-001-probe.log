@@ -1,0 +1,32 @@
+# P2-001 Arca v1.4.215 capability probe log
+
+## Clone
+git clone --depth 1 --branch v1.4.215 https://github.com/kelly-create/Arca.git  -> exit 0
+git -C <probe> rev-parse HEAD -> 5324b86325dcc7d71e0a1aa77cbb3f94f9532d0f (matches expected 5324b86)
+
+## Package identity
+package.json name=orca version=1.4.215 bin.orca=./out/cli/index.js
+
+## Build
+pnpm install --frozen-lockfile --ignore-scripts -> exit 0
+node node_modules/bun/install.js -> exit 0 (bun 1.4.5 platform binary)
+pnpm run build:cli -> exit 0 (out\cli\index.js verified 1190 bytes)
+
+## CLI probes
+node out\cli\index.js --version        -> 1.4.215            exit 0
+node out\cli\index.js --help           -> orca usage          exit 0
+node out\cli\index.js agent-context    -> 440 commands (schema v1)  exit 0
+
+## Review/diff/annotation command surface (agent-context --json)
+file diff <path> [--staged] [--worktree <selector>] [--focus] [--json]
+  summary: Open a file diff as a tab in its worktree without changing your view
+tab annotations [--page <id>] [--worktree <selector>] [--json]
+  summary: Show the notes the user left on a browser tab and hasn't sent yet
+reference list --worktree <selector> [--json]
+  summary: List the reviews and issues attached to a workspace
+docs comment <doc> --body <text> [--on "<exact quote>"] [--json]
+  summary: Comment on a Google Doc, on quoted text or on the whole doc
+
+## NOT_RUN (headless probe environment, no display / no runtime)
+orca open (window launch)
+offline behaviour (needs runtime)

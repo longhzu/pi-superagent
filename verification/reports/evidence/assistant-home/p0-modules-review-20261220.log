@@ -1,0 +1,15 @@
+
+ RUN  v5.1.0 C:/Users/Administrator/Documents/ChatGPT/开发/pi-superagent/apps/server
+
+(node:148576) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:147620) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:127340) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  4 passed (4)
+      Tests  35 passed (35)
+   Start at  09:57:44
+   Duration  1.98s (tests 87%, transform 8%, import 5%)
+

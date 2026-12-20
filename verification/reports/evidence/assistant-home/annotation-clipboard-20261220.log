@@ -1,0 +1,11 @@
+✔ parses the exact Arca v1.4.215 copy format and derives a stable note id (2.4331ms)
+✔ parses multiple line ranges and Arca escape sequences without executing content (0.2843ms)
+✔ rejects malformed, unsafe and unsupported clipboard notes (0.6037ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 176.1003

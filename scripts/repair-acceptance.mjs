@@ -46,7 +46,7 @@ async function runCase(mode) {
     store.saveProposal(ticket.id, proposal);
     const project = { id: "acceptance", name: "Acceptance", sourcePath: source, policyVersion: "repair-v1", allowedRoots: ["src"], commands: [{ id: "check", label: "Check", executable: process.execPath, args: ["scripts/verify.js"], timeoutMs: 30000 }], activeMinutes: 30, repairRounds: 5, tokenLimit: 200000 };
     config.projects.push(project);
-    const contract = { schemaVersion: "0.1", ticketId: ticket.id, projectId: project.id, goal: proposal.goal, audience: proposal.audience, includedScope: ["src"], excludedScope: [], allowedRoots: ["src"], commands: project.commands, acceptance: proposal.acceptance, baseCommit, policyVersion: project.policyVersion, budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } }, model: { provider: "upstream", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false };
+    const contract = { schemaVersion: "0.1", ticketId: ticket.id, projectId: project.id, goal: proposal.goal, audience: proposal.audience, includedScope: ["src"], excludedScope: [], allowedRoots: ["src"], commands: project.commands, acceptance: proposal.acceptance, baseCommit, policyVersion: project.policyVersion, budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } }, model: { provider: "caopi", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false };
     const mandate = createMandate({ mandateId: randomUUID(), contract, confirmedBy: "Acceptance", confirmedAt: new Date().toISOString() });
     store.saveContractAndQueue(mandate);
     let repairWrites = 0;

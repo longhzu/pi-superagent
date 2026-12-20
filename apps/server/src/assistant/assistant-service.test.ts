@@ -506,3 +506,210 @@ describe("assistant service", () => {
     assert.equal(modelCalls, 1);
   });
 });
+
+describe("plan-entry ambiguity interception (P1-002)", () => {
+  it("returns only the clarifying question and writes nothing for an ambiguous goal", async () => {
+    let modelCalls = 0;
+    const { store, service } = fixture({
+      modelCaller: { async call() { modelCalls += 1; return { text: "{}", usage: null }; } },
+    });
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    const tasksBefore = store.listTasks().length;
+    const triggersBefore = Number(store.db.prepare("SELECT COUNT(*) AS c FROM triggers").get()?.c ?? 0);
+    const reply = await post(service, session.id, "/plan demo 把所有订单都导出并发送给大家");
+    assert.equal(reply.reply.kind, "text");
+    assert.match(reply.reply.content, /[？?]/, "an ambiguous goal must ask one question");
+    assert.equal(modelCalls, 0, "no model call guesses a default");
+    assert.equal(store.listAssistantPlans("Administrator").length, 0, "no plan created");
+    assert.equal(store.listTasks().length, tasksBefore, "no Ticket created");
+    assert.equal(Number(store.db.prepare("SELECT COUNT(*) AS c FROM triggers").get()?.c ?? 0), triggersBefore, "no trigger queued");
+    // P1-003: the ambiguous goal is persisted as a recoverable draft with one open clarification.
+    const draft = store.getOpenGoalDraft("Administrator", "demo");
+    assert.ok(draft, "an ambiguous goal must leave a recoverable draft");
+    assert.equal(draft!.status, "OPEN");
+    assert.match(draft!.originalRequest, /把所有订单都导出并发送给大家/);
+  });
+
+  it("still runs the normal approval path for a clear goal", async () => {
+    const { store, service, orchestratorNotifications } = fixture({
+      modelCaller: { async call() {
+        return { text: JSON.stringify({
+          title: "Ship it", summary: "Two steps.",
+          steps: [
+            { key: "build", title: "Build", instruction: "Build the requested feature carefully.", purpose: "implementation", dependsOn: [] },
+            { key: "check", title: "Check", instruction: "Check the requested feature works.", purpose: "verification", dependsOn: ["build"] },
+          ],
+        }), usage: null };
+      } },
+    });
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    const reply = await post(service, session.id, "/plan demo Ship the orchestration feature");
+    assert.equal(reply.reply.kind, "text");
+    assert.equal(store.listAssistantPlans("Administrator").length, 1, "a clear goal still creates a plan");
+    assert.equal(orchestratorNotifications(), 1);
+  });
+
+  it("treats an unsafe destructive goal as intercepted with no default", async () => {
+    let modelCalls = 0;
+    const { store, service } = fixture({
+      modelCaller: { async call() { modelCalls += 1; return { text: "{}", usage: null }; } },
+    });
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    const reply = await post(service, session.id, "/plan demo 删除全部历史数据并覆盖");
+    assert.equal(reply.reply.kind, "text");
+    assert.equal(modelCalls, 0);
+    assert.equal(store.listAssistantPlans("Administrator").length, 0);
+    assert.ok(store.getOpenGoalDraft("Administrator", "demo"), "an unsafe goal also leaves a recoverable draft");
+  });
+});
+
+describe("clarification answer (P1-004)", () => {
+  const planCaller = { async call() {
+    return { text: JSON.stringify({
+      title: "Ship it", summary: "Two steps.",
+      steps: [
+        { key: "build", title: "Build", instruction: "Build the requested feature carefully.", purpose: "implementation", dependsOn: [] },
+        { key: "check", title: "Check", instruction: "Check the requested feature works.", purpose: "verification", dependsOn: ["build"] },
+      ],
+    }), usage: null };
+  } };
+
+  it("an explicit answer creates only a plan awaiting approval, no auto-approved Ticket", async () => {
+    const { store, service } = fixture({ modelCaller: planCaller });
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    await post(service, session.id, "/plan demo 把所有订单都导出并发送给大家");
+    assert.ok(store.getOpenGoalDraftForSession(session.id, "Administrator"));
+    const answered = await post(service, session.id, "只导出本周已付款的订单");
+    assert.equal(answered.reply.kind, "text");
+    assert.equal(store.getOpenGoalDraftForSession(session.id, "Administrator"), null, "the draft is resolved");
+    const plans = store.listAssistantPlans("Administrator");
+    assert.equal(plans.length, 1, "an explicit answer creates one plan");
+    assert.ok(["ACTIVE", "PENDING"].includes(plans[0]!.status), "the plan is created, not yet completed");
+    const steps = store.listAssistantPlanSteps(plans[0]!.id);
+    assert.ok(steps.every((s) => s.status === "PENDING" || s.ticketId === null), "no step dispatched without approval");
+    const tickets = store.listTasks().filter((t) => t.state !== "DRAFT");
+    assert.equal(tickets.length, 0, "no Ticket dispatched without approval");
+  });
+
+  it("a refusal closes the draft with zero dispatch", async () => {
+    const { store, service } = fixture({ modelCaller: planCaller });
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    await post(service, session.id, "/plan demo 把所有订单都导出并发送给大家");
+    const cancelled = await post(service, session.id, "算了不做了");
+    assert.equal(cancelled.reply.kind, "text");
+    assert.equal(store.getOpenGoalDraftForSession(session.id, "Administrator"), null);
+    assert.equal(store.listAssistantPlans("Administrator").length, 0, "a refusal creates no plan");
+    assert.equal(store.listTasks().length, 0, "a refusal dispatches nothing");
+  });
+
+  it("a bare acknowledgement does not choose a meaning and re-asks", async () => {
+    const { store, service } = fixture({ modelCaller: planCaller });
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    await post(service, session.id, "/plan demo 把所有订单都导出并发送给大家");
+    const ack = await post(service, session.id, "好的");
+    assert.equal(ack.reply.kind, "text");
+    assert.match(ack.reply.content, /[？?]/, "a bare ack must re-ask the same question");
+    assert.ok(store.getOpenGoalDraftForSession(session.id, "Administrator"), "the draft stays open");
+    assert.equal(store.listAssistantPlans("Administrator").length, 0);
+  });
+
+  it("a replay of the same answer is idempotent", async () => {
+    const { store, service } = fixture({ modelCaller: planCaller });
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    await post(service, session.id, "/plan demo 把所有订单都导出并发送给大家");
+    const first = await post(service, session.id, "只导出本周已付款的订单", "key-1");
+    const second = await post(service, session.id, "只导出本周已付款的订单", "key-1");
+    assert.equal(second.replayed, true);
+    assert.equal(store.listAssistantPlans("Administrator").length, 1, "a replay creates no second plan");
+  });
+
+  it("another actor cannot answer the pending question", async () => {
+    const { store, service } = fixture({ modelCaller: planCaller });
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    await post(service, session.id, "/plan demo 把所有订单都导出并发送给大家");
+    // A different actor posting in the same session finds no open draft bound to them.
+    assert.equal(store.getOpenGoalDraftForSession(session.id, "someone-else"), null);
+  });
+});
+
+describe("zero-model progress and history queries (P0-049/050)", () => {
+  it("answers a clear progress question with zero model calls and zero business writes", async () => {
+    const { store, service, calls } = fixture();
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    store.registerWorkItem({
+      projectId: "demo", originKind: "manual", originKey: "k1", title: "Prevent duplicates",
+      goal: "g", acceptance: [], ownerActor: "Administrator",
+    });
+    const tasksBefore = store.listTasks().length;
+    const reply = await post(service, session.id, "做到哪了");
+    assert.equal(reply.reply.kind, "text");
+    assert.equal(calls.length, 0, "the query never calls the model");
+    assert.equal(store.listTasks().length, tasksBefore, "no Ticket was created");
+    // A single candidate is answered about directly, with its real phase.
+    assert.match(reply.reply.content, /Prevent duplicates/);
+    assert.match(reply.reply.content, /待开始|处理中|验证/);
+  });
+
+  it("answers today and last-week questions with the same numbers the home uses", async () => {
+    const { store, service, calls } = fixture();
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    store.registerWorkItem({
+      projectId: "demo", originKind: "manual", originKey: "k1", title: "t", goal: "g", acceptance: [], ownerActor: "Administrator",
+    });
+    const today = await post(service, session.id, "今天做了什么");
+    assert.equal(today.reply.kind, "text");
+    assert.match(today.reply.content, /今天：新交代 1 件/);
+    const lastWeek = await post(service, session.id, "上周完成了哪些");
+    assert.equal(lastWeek.reply.kind, "text");
+    assert.match(lastWeek.reply.content, /上周/);
+    assert.equal(calls.length, 0);
+  });
+
+  it("offers titled choices for an unclear target instead of auto-selecting", async () => {
+    const { store, service, calls } = fixture();
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    store.registerWorkItem({ projectId: "demo", originKind: "manual", originKey: "k1", title: "First thing", goal: "g", acceptance: [], ownerActor: "Administrator" });
+    store.registerWorkItem({ projectId: "demo", originKind: "manual", originKey: "k2", title: "Second thing", goal: "g", acceptance: [], ownerActor: "Administrator" });
+    const reply = await post(service, session.id, "进度如何");
+    assert.equal(reply.reply.kind, "text");
+    assert.match(reply.reply.content, /你想问哪一件/);
+    assert.match(reply.reply.content, /First thing/);
+    assert.match(reply.reply.content, /Second thing/);
+    assert.equal(calls.length, 0);
+    assert.equal(store.listTasks().length, 0, "no execution happened while asking");
+  });
+
+  it("splits a query-plus-execution message and confirms before executing", async () => {
+    const { store, service, calls } = fixture();
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    store.registerWorkItem({ projectId: "demo", originKind: "manual", originKey: "k1", title: "t", goal: "g", acceptance: [], ownerActor: "Administrator" });
+    const tasksBefore = store.listTasks().length;
+    const reply = await post(service, session.id, "查一下进度然后取消剩下的工单");
+    assert.equal(reply.reply.kind, "text");
+    assert.match(reply.reply.content, /尚未执行/);
+    assert.equal(calls.length, 0);
+    assert.equal(store.listTasks().length, tasksBefore, "the execution part waits for confirmation");
+  });
+
+  it("answers an explicit target history query from stored facts", async () => {
+    const { store, service, calls } = fixture();
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    const { item } = store.registerWorkItem({
+      projectId: "demo", originKind: "manual", originKey: "k1", title: "Prevent duplicates", goal: "g", acceptance: [], ownerActor: "Administrator",
+    });
+    store.appendWorkItemEvent({ itemId: item.id, revision: 1, kind: "approved", actor: "Administrator", sourceKind: "decision", sourceId: "d1" });
+    const reply = await post(service, session.id, "查一下「Prevent duplicates」的历史");
+    assert.equal(reply.reply.kind, "text");
+    assert.match(reply.reply.content, /Prevent duplicates/);
+    assert.match(reply.reply.content, /approved/);
+    assert.equal(calls.length, 0);
+  });
+
+  it("keeps plain chat on the model path", async () => {
+    const { service, calls } = fixture();
+    const session = service.openSession({ actor: "Administrator", scope: "global" });
+    await post(service, session.id, "你好呀");
+    // converse() makes two model calls (intent classification + answer); a query would make zero.
+    assert.equal(calls.length, 2, "plain chat still reaches the model");
+  });
+});

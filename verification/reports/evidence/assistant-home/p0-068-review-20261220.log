@@ -1,0 +1,23 @@
+(node:142264) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:165412) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS W1-W5/A02/A03: counts={"created":2,"accepted":1,"participated":1,"active":1,"needsYou":1,"blocked":0,"queued":0} current=[["月报是否包含退款订单","NEEDS_YOU"],["防止重复下单","ACTIVE"],["昨天验收今天改说明的工单","ACCEPTED"],["昨天从任务页新建的独立工单","ACCEPTED"]] created=2 accepted=1 attempts=0
+PASS A08-zero-model: read delta=0 total=0
+(node:146852) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS A04: accepted=0 withdrawnVisible=true
+(node:154616) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS A05-gap: gap=true state=BLOCKED blockers=["待整体验收"]
+(node:96360) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS A05-cancel: note=已停止后续安排，仍有 1 项在执行
+(node:160820) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS A06: replay=true messages=1 backfill1=0 backfill2=0
+(node:165872) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS A07: leak=true noBleed=true csrf403=true stale409=true
+
+7/7 scenarios PASS

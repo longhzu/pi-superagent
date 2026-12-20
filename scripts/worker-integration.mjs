@@ -219,7 +219,7 @@ async function namedPipeCheck() {
     audience: "Operators", includedScope: ["src"], excludedScope: [], allowedRoots: ["src"], commands: [command],
     acceptance: [{ id: "A1", text: "The fixed check passes", required: true }], baseCommit: "a".repeat(40), policyVersion: "integration-v1",
     budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } },
-    model: { provider: "upstream", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
+    model: { provider: "caopi", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
   };
   const mandate = createMandate({ mandateId: randomUUID(), contract, confirmedBy: "IntegrationTest", confirmedAt: new Date().toISOString() });
   const mandatePath = path.join(exports, "mandate.json");

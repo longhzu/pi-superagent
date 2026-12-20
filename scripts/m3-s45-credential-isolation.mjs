@@ -108,7 +108,7 @@ capture("threads", store.listThreads());
 const agentDirectory = path.join(fixture, "worker", "agent-runtime", routed.ticket.id);
 mkdirSync(agentDirectory, { recursive: true });
 writeFileSync(path.join(agentDirectory, "auth.json"), JSON.stringify({
-  upstream: { type: "api_key", key: secrets.brokerShortToken },
+  caopi: { type: "api_key", key: secrets.brokerShortToken },
 }), { mode: 0o600 });
 const workerEnvironment = {
   PI_SUPERAGENT_ADMIN_CREDENTIAL: secrets.administratorCredential,

@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/connector-protocol.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  04:39:14
+   Duration  202ms (transform 67%, import 20%, worker 7%, tests 6%, environment 1%)
+
+test exit=0

@@ -1,0 +1,668 @@
+[
+  {
+    "actor": "login",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/assets/index-DUlaPV46.css",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/assets/index-BQUN9qu6.js",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/auth/session",
+    "status": 401
+  },
+  {
+    "actor": "browser",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/overview",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/settings",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/sources",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/machines",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/incidents",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/full-access",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/sessions",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/brief",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/sessions",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/brief",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/sessions/ASM-901d50cc-cadb-4bf6-b4d0-103633229344/messages",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/review",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "POST",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop",
+    "status": 409
+  },
+  {
+    "actor": "browser",
+    "method": "POST",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "POST",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop/retry",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/review",
+    "status": 200
+  },
+  {
+    "actor": "browser",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "POST",
+    "path": "/api/assistant/sessions",
+    "status": 201
+  },
+  {
+    "actor": "http",
+    "method": "POST",
+    "path": "/api/assistant/sessions/ASM-b408c168-183d-48ae-aebf-de278f36b707/messages",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "POST",
+    "path": "/api/assistant/sessions/ASM-b408c168-183d-48ae-aebf-de278f36b707/messages",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "POST",
+    "path": "/api/assistant/work-items/W-1ecbd860-1633-46b5-ae5b-085418a4aeb7/overall-acceptance",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-1ecbd860-1633-46b5-ae5b-085418a4aeb7",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-87d97aa1-ec86-4404-aa4b-6534aea7b037/stop-preview",
+    "status": 200
+  },
+  {
+    "actor": "login",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "POST",
+    "path": "/api/assistant/work-items/W-87d97aa1-ec86-4404-aa4b-6534aea7b037/stop/retry",
+    "status": 409
+  },
+  {
+    "actor": "http",
+    "method": "POST",
+    "path": "/api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "POST",
+    "path": "/api/assistant/work-items/W-1ecbd860-1633-46b5-ae5b-085418a4aeb7/overall-acceptance",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/assets/index-DUlaPV46.css",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/assets/index-BQUN9qu6.js",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/auth/session",
+    "status": 401
+  },
+  {
+    "actor": "browser-restart",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/overview",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/settings",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/sources",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/machines",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/incidents",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/full-access",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/sessions",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/brief",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/sessions",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/brief",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/sessions/ASM-b408c168-183d-48ae-aebf-de278f36b707/messages",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "GET",
+    "path": "/api/assistant/work-items/W-1ecbd860-1633-46b5-ae5b-085418a4aeb7",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/assets/index-BQUN9qu6.js",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/assets/index-DUlaPV46.css",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/auth/session",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/overview",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/settings",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/sources",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/machines",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/incidents",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/full-access",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/sessions",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/brief",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/sessions",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/brief",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/sessions/ASM-b408c168-183d-48ae-aebf-de278f36b707/messages",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "POST",
+    "path": "/api/assistant/work-items/W-1ecbd860-1633-46b5-ae5b-085418a4aeb7/overall-acceptance",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "POST",
+    "path": "/api/assistant/work-items/W-1ecbd860-1633-46b5-ae5b-085418a4aeb7/overall-acceptance",
+    "status": 200
+  },
+  {
+    "actor": "http",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/assets/index-BQUN9qu6.js",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/assets/index-DUlaPV46.css",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/auth/session",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/overview",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/settings",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/sources",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/machines",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/incidents",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/full-access",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/sessions",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/brief",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/home",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/sessions",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/brief",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/sessions/ASM-b408c168-183d-48ae-aebf-de278f36b707/messages",
+    "status": 200
+  },
+  {
+    "actor": "browser-restart",
+    "method": "GET",
+    "path": "/api/assistant/work-items",
+    "status": 200
+  }
+]

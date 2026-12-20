@@ -1,0 +1,14 @@
+
+> @superagent/web@0.1.0 test
+> vitest run src/assistant/ReviewFeedbackPanel.test.tsx
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  04:19:20
+   Duration  1.30s (environment 89%, tests 5%, transform 4%, import 2%)
+
+web exit=0

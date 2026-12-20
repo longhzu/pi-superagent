@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/annotation-draft.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  04:07:18
+   Duration  212ms (transform 62%, import 21%, tests 8%, worker 8%)
+
+test exit=0

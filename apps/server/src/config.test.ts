@@ -41,6 +41,32 @@ describe("worker environment PATH separator", () => {
   });
 });
 
+// The new assistant home page is a presentation switch: off unless the variable is exactly "1".
+describe("PI_SUPERAGENT_ASSISTANT_HOME_V2", () => {
+  function load(env: NodeJS.ProcessEnv) {
+    const root = mkdtempSync(path.join(tmpdir(), "home-v2-config-"));
+    mkdirSync(path.join(root, "config"), { recursive: true });
+    writeFileSync(path.join(root, "config", "projects.yaml"), 'schemaVersion: "0.1"\nprojects: []\n');
+    return loadConfig({ rootDir: root, env: { PI_SUPERAGENT_HOME: path.join(tmpdir(), "home-v2-var"), ...env } });
+  }
+
+  it("defaults to off when unset or empty", () => {
+    assert.equal(load({}).assistantHomeV2, false);
+    assert.equal(load({ PI_SUPERAGENT_ASSISTANT_HOME_V2: "" }).assistantHomeV2, false);
+  });
+
+  it("accepts exactly 0 and 1", () => {
+    assert.equal(load({ PI_SUPERAGENT_ASSISTANT_HOME_V2: "0" }).assistantHomeV2, false);
+    assert.equal(load({ PI_SUPERAGENT_ASSISTANT_HOME_V2: "1" }).assistantHomeV2, true);
+  });
+
+  it("refuses anything else instead of guessing", () => {
+    for (const raw of ["true", "yes", "2", "-1", " 1"] ) {
+      assert.throws(() => load({ PI_SUPERAGENT_ASSISTANT_HOME_V2: raw }), /must be 0, 1, or unset/);
+    }
+  });
+});
+
 // The semantic provider is opt-in by address. Unset must mean "no provider at all", and an address
 // must never smuggle a credential into configuration that is copied into worker environments.
 describe("Hindsight memory configuration", () => {

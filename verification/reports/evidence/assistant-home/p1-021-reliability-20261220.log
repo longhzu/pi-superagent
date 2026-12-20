@@ -1,0 +1,30 @@
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+(node:165740) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS stop-preview-initial: inFlight=1 undispatched=2
+PASS browser-home-focus: Pi SuperAgent home focused the isolated target
+PASS browser-stop-not-prechecked: radios=[false,false]
+PASS stop-confirmation-stale-rebind: status=409 inFlight=2 workerCalls=0 confirmations=0
+PASS multi-ticket-partial-stop: stillRunning=1 cancelledSteps=2 A=stopped B=failed
+PASS multi-ticket-partial-db: A=CANCELLED B=PREPARING plan=CANCELLED
+PASS stop-retry-safe-idempotent: A=T-20261220-F548CDF0 receipts=processing>stopped B=T-20261220-8602B8E2 receipts=processing>failed>processing>stopped calls=["T-20261220-8602B8E2","T-20261220-F548CDF0","T-20261220-8602B8E2"] status=200 retryableBefore=["T-20261220-8602B8E2"] outcomes=[{"ticketId":"T-20261220-8602B8E2","result":"stopped","note":null}] states=CANCELLED/CANCELLED
+PASS browser-keyboard-and-request-evidence: focus="详情" network=GET /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview 200,POST /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop 409,POST /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop 200,POST /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop/retry 200,GET /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview 200,GET /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview 200
+PASS ambiguity-pauses-without-plan: question=true draft=OPEN plans=1->1
+PASS ambiguity-answer-creates-one-plan: status=200 plans=1->2 draft=ANSWERED
+PASS overall-acceptance-explicit-pass: passed=true state=ACCEPTED todayAccepted=1
+PASS pending-approvals-not-swallowed: queued=2 distinctKeys=2
+PASS crash-request-reached-controlled-worker: held=true receipt=processing task=PREPARING
+PASS crash-processing-receipt-persisted: receipts=processing task=PREPARING
+PASS crash-lease-fencing-expires-before-restart: leaseExpiresAt=2026-12-20T13:27:13.286Z expired=true
+PASS crash-receipt-conservative-after-restart: task=INTERRUPTED receipt=processing retry=409/STOP_NOT_RETRYABLE workerCalls=4
+PASS stop-replay-idempotent-after-restart: replayed=true outcomes=2 receipts=6 workerCalls=4
+PASS overall-acceptance-replay-idempotent-after-restart: passed=true passEvents=1->1
+PASS notification-outbox-survives-restart: queuedBefore=13 preserved=13 added=decision_needed,stop_receipt approvals=2
+PASS notification-idempotent-dispatch-and-approvals: sent=15 approvals=decision_needed,decision_needed replaySent=0
+PASS new-approval-not-suppressed-by-old-sent-facts: queued=1 sent=1
+PASS restart-preserves-accepted-statistics: before=1 after=1
+PASS candidate-invalidation-decrements-statistics: state=BLOCKED blockers=1 uiAccepted=1->0 rerunPassed=false
+PASS candidate-reverification-restores-statistics-with-history: passed=true reasons=[] accepted=1 history=overall_acceptance_passed>overall_acceptance_failed>overall_acceptance_passed evidenceValid=true reviewValid=yes
+PASS database-integrity-after-recovery: integrity=ok foreignKeys=0
+
+25/25 P1-021 reliability checks PASS

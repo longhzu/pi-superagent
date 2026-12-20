@@ -2,10 +2,12 @@ import type {
   AgentNode, AssistantMessage, AssistantPlan, AssistantPlanEvent, AssistantPlanStep, AssistantSession, AssistantTaskStats,
   BackgroundJob, CheckRun, EvidenceRecord, FeatureFlags, MailboxInput, OutboxMessage,
   PendingAction, ProjectPolicy, ReleaseApproval, ReleaseApprovalCheck, ReviewerReport,
+  ReviewDescription,
   RouterCheckpoint, RouterSession, SourceActionRecord, SourceEvent, SourceInboxEvent,
   SourceObservationRecord, SourceRuntimeSettings, Subscription, SystemBudgetSettings,
   SystemBudgetUsage, TaskEvent, ExecutorRun, TeamPlan, Thread, TicketDetail, TicketSummary,
   ProjectBrief, Trigger, UsageRecord,
+  WorkItemHomeResponse, WorkItemListPage, WorkItemDetailResponse,
 } from "@superagent/contracts";
 
 const CONTROL_PROTOCOL_VERSION = "0.2";
@@ -27,6 +29,8 @@ export interface Overview {
   protocolVersion: string; threads: Thread[]; inputs: MailboxInput[];
   router: { session: RouterSession; checkpoint: RouterCheckpoint | null; queued: number; processing: number };
   outbox: OutboxMessage[]; systemUsage: SystemBudgetUsage; features: FeatureFlags;
+  /** New assistant home page enabled (server config AND assistant master flag). */
+  assistantHomeV2: boolean;
   agents: { active: number; total: number };
   jobs: { active: number };
 }
@@ -203,6 +207,333 @@ export function setFeatureFlag(name: string, enabled: boolean): Promise<{ featur
   return api(`/api/features/${encodeURIComponent(name)}`, { method: "POST", body: { enabled } });
 }
 
+/** P0-052: read-only client for the new assistant-home endpoints, typed by the shared DTOs. */
+export interface AssistantHomeQuery {
+  projectId?: string;
+  sessionId?: string;
+  focusId?: string;
+  period?: "today" | "week" | "lastWeek" | "month" | "custom";
+}
+export interface AssistantWorkItemsQuery {
+  projectId?: string;
+  sessionId?: string;
+  role?: "owner" | "participant" | "project";
+  metric?: "created" | "accepted" | "participated" | "current";
+  period?: "today" | "week" | "lastWeek" | "month" | "custom";
+  from?: string;
+  to?: string;
+  state?: string;
+  q?: string;
+  snapshot?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+function buildQuery(params: Record<string, string | number | undefined>): string {
+  // encodeURIComponent keeps spaces as %20, matching the existing brief-URL convention.
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+  }
+  return parts.length ? `?${parts.join("&")}` : "";
+}
+
+export function getAssistantHome(query: AssistantHomeQuery = {}): Promise<WorkItemHomeResponse> {
+  return api<WorkItemHomeResponse>(`/api/assistant/home${buildQuery({ ...query })}`);
+}
+
+export function getAssistantWorkItems(query: AssistantWorkItemsQuery = {}): Promise<WorkItemListPage & { snapshot: string }> {
+  return api<WorkItemListPage & { snapshot: string }>(`/api/assistant/work-items${buildQuery({ ...query })}`);
+}
+
+export function getAssistantWorkItem(id: string, query: { afterSeq?: number; limit?: number } = {}): Promise<WorkItemDetailResponse> {
+  return api<WorkItemDetailResponse>(`/api/assistant/work-items/${encodeURIComponent(id)}${buildQuery({ ...query })}`);
+}
+
+export function postAssistantReadCursor(input: { scopeKey: string; seenSeq: number; snapshot: string }): Promise<{ scopeKey: string; seenSeq: number }> {
+  return api<{ scopeKey: string; seenSeq: number }>("/api/assistant/read-cursor", { method: "POST", body: input });
+}
+
+/** P1-011: server-computed stop preview for a work item. */
+export function getStopPreview(itemId: string): Promise<import("@superagent/contracts").StopPreview> {
+  return api<import("@superagent/contracts").StopPreview>(`/api/assistant/work-items/${encodeURIComponent(itemId)}/stop-preview`);
+}
+
+/** P1-011: the server's stop execution result and per-ticket receipts. */
+export interface StopExecutionResult {
+  ok: boolean;
+  stillRunning: number;
+  fullyCancelled: boolean;
+  cancelledSteps: number;
+  reason: string | null;
+}
+export interface StopTicketOutcome {
+  ticketId: string;
+  result: "stopped" | "processing" | "failed" | "unknown";
+  note: string | null;
+}
+
+export interface StopConfirmationInput {
+  revision: number;
+  mode: "stopFurtherDispatch" | "stopIncludingInFlight";
+  ticketIds: string[];
+  confirmToken: string;
+}
+
+/** P1-011: confirm and execute a stop bound to a revision, mode and ticket set. */
+export function confirmStop(itemId: string, input: StopConfirmationInput): Promise<{ execution: StopExecutionResult; outcomes: StopTicketOutcome[]; replayed?: boolean }> {
+  return api<{ execution: StopExecutionResult; outcomes: StopTicketOutcome[]; replayed?: boolean }>(`/api/assistant/work-items/${encodeURIComponent(itemId)}/stop`, { method: "POST", body: input });
+}
+
+/** P1-010: explicitly retry only failed/unknown per-ticket stop receipts from the same confirmation. */
+export function retryStop(itemId: string, input: StopConfirmationInput): Promise<{ outcomes: StopTicketOutcome[]; retryableBefore: string[] }> {
+  return api<{ outcomes: StopTicketOutcome[]; retryableBefore: string[] }>(
+    `/api/assistant/work-items/${encodeURIComponent(itemId)}/stop/retry`,
+    { method: "POST", body: input },
+  );
+}
+
+/** P2-010: a feedback draft entry held for the user's confirmation. */
+export interface FeedbackDraftEntry {
+  noteId: string;
+  version: number;
+  body: string;
+  source: string;
+  included: boolean;
+  staleReason: string | null;
+}
+export interface FeedbackDraft {
+  id: string;
+  itemId: string;
+  projectId: string;
+  actor: string;
+  candidate: string;
+  entries: FeedbackDraftEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** P2-003..012: the server-owned review session and its read-only context for one work item. */
+export interface ReviewSessionRecord {
+  id: string;
+  itemId: string;
+  ticketId: string;
+  projectId: string;
+  actor: string;
+  hostId: string;
+  workspaceId: string;
+  baseCommit: string;
+  /** The current/final Git commit for display; uncommitted candidates also bind a fingerprint. */
+  finalHead: string;
+  finalTree: string | null;
+  /** Stable candidate identity used by annotations, drafts and submissions. */
+  candidateKey: string;
+  candidateKind: "committed" | "uncommitted";
+  baseTree: string | null;
+  workspaceFingerprint: string | null;
+  files: string[];
+  descriptionVersion: number;
+  status: "current" | "stale" | "closed";
+  createdAt: string;
+}
+
+export interface ReviewTicketRef {
+  ticketId: string;
+  state: string;
+  role: string;
+  attempt: number;
+}
+
+export interface ReviewAnnotationRelocation {
+  relocatedLineStart: number | null;
+  relocatedLineEnd: number | null;
+  reason: string | null;
+  multipleCandidates: boolean;
+}
+
+export interface ReviewAnnotation {
+  id: string;
+  noteId: string;
+  version: number;
+  ticketId: string;
+  candidate: string;
+  file: string;
+  lineStart: number;
+  lineEnd: number;
+  body: string;
+  source: string;
+  createdAt: string;
+  staleReason: string | null;
+  relocation: ReviewAnnotationRelocation | null;
+}
+
+export interface ReviewAnnotationImportDraft {
+  noteId: string;
+  version: number;
+  file: string;
+  lineRange: { start: number; end: number };
+  body: string;
+  source: string;
+  createdAt: string;
+}
+
+export interface ReviewAnnotationImportResult {
+  ok: boolean;
+  reason: string | null;
+  id: string | null;
+  duplicate: boolean;
+}
+
+export interface ReviewManualOpenPlan {
+  description: string;
+  steps: string[];
+  directoryReference: string;
+  candidateLabel: string;
+}
+
+export interface ReviewAuditEntry {
+  key: string;
+  kind: "annotation_imported" | "feedback_confirmed" | "feedback_submitted" | "rework_linked";
+  itemId: string;
+  projectId: string;
+  ticketId: string | null;
+  noteId: string | null;
+  candidate: string | null;
+  actor: string | null;
+  at: string;
+  reason: string | null;
+}
+
+export interface ReviewAuditPage {
+  entries: ReviewAuditEntry[];
+  nextCursor: string | null;
+  total: number;
+}
+
+export interface ReviewContext {
+  itemId: string;
+  revision: number | null;
+  tickets: ReviewTicketRef[];
+  defaultTicketId: string | null;
+  sessions: ReviewSessionRecord[];
+  session: ReviewSessionRecord | null;
+  annotations: ReviewAnnotation[];
+  draft: FeedbackDraft | null;
+  description: ReviewDescription | null;
+  manualOpen: ReviewManualOpenPlan | null;
+  audit: ReviewAuditPage;
+}
+
+export interface ReviewContextQuery {
+  sessionId?: string | null;
+  ticketId?: string | null;
+}
+
+export interface ReviewAuditQuery {
+  afterKey?: string | null;
+  limit?: number;
+}
+
+/** P2-003..012: read the scoped review context. This is a GET and never registers a session. */
+export function getReviewContext(itemId: string, query: ReviewContextQuery = {}): Promise<ReviewContext> {
+  return api<ReviewContext>(
+    `/api/assistant/work-items/${encodeURIComponent(itemId)}/review${buildQuery({
+      sessionId: query.sessionId ?? undefined,
+      ticketId: query.ticketId ?? undefined,
+    })}`,
+  );
+}
+
+/** P2-003: explicitly register or replay the current candidate's review session for one Ticket. */
+export function createReviewSession(itemId: string, ticketId: string): Promise<{ session: ReviewSessionRecord; duplicate: boolean }> {
+  return api<{ session: ReviewSessionRecord; duplicate: boolean }>(
+    `/api/assistant/work-items/${encodeURIComponent(itemId)}/review-sessions`,
+    { method: "POST", body: { ticketId } },
+  );
+}
+
+/** P2-010: save a feedback draft; the system stores it but never auto-sends it to a Worker. */
+export function saveFeedbackDraft(input: {
+  itemId: string;
+  sessionId: string;
+  candidate?: string;
+  entries: FeedbackDraftEntry[];
+}): Promise<{ draft: FeedbackDraft }> {
+  return api<{ draft: FeedbackDraft }>("/api/assistant/feedback-draft", { method: "POST", body: input });
+}
+
+/** P2-011: one user-confirmed feedback submission, idempotent on the server. */
+export interface ReviewFeedbackSubmitResult {
+  ok: boolean;
+  reason: string | null;
+  inputId: string | null;
+  reworkTicketId: string | null;
+  duplicate: boolean;
+  noteIds: string[];
+}
+
+export function submitReviewFeedback(itemId: string, input: {
+  revision: number;
+  ticketId: string;
+  reviewSessionId: string;
+  candidate: string;
+  entries: FeedbackDraftEntry[];
+}): Promise<{ result: ReviewFeedbackSubmitResult }> {
+  return api<{ result: ReviewFeedbackSubmitResult }>(
+    `/api/assistant/work-items/${encodeURIComponent(itemId)}/feedback-submit`,
+    { method: "POST", body: input },
+  );
+}
+
+/** P2-008: explicitly import one validated annotation draft into the current review session. */
+export function importReviewAnnotation(
+  itemId: string,
+  sessionId: string,
+  draft: ReviewAnnotationImportDraft,
+): Promise<{ import: ReviewAnnotationImportResult }> {
+  return api<{ import: ReviewAnnotationImportResult }>(
+    `/api/assistant/work-items/${encodeURIComponent(itemId)}/review-annotations`,
+    { method: "POST", body: { sessionId, draft } },
+  );
+}
+
+/** P2-009: explicitly accept a provably relocated line range, producing a new note version. */
+export interface ReviewRelocateResult {
+  relocation: { ok: boolean; reason: string | null; id: string | null; duplicate: boolean };
+  noteId: string;
+  version: number;
+}
+
+export function relocateReviewAnnotation(itemId: string, annotationId: string, sessionId: string): Promise<ReviewRelocateResult> {
+  return api<ReviewRelocateResult>(
+    `/api/assistant/work-items/${encodeURIComponent(itemId)}/review-annotations/${encodeURIComponent(annotationId)}/relocate`,
+    { method: "POST", body: { sessionId } },
+  );
+}
+
+/** P2-012: read-only, cursor-paginated review audit timeline. */
+export function getReviewAudit(itemId: string, query: ReviewAuditQuery = {}): Promise<ReviewAuditPage> {
+  return api<ReviewAuditPage>(
+    `/api/assistant/work-items/${encodeURIComponent(itemId)}/review-audit${buildQuery({
+      afterKey: query.afterKey ?? undefined,
+      limit: query.limit,
+    })}`,
+  );
+}
+
+/** A non-2xx response with its stable server code and structured payload (for stale previews). */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string | null,
+    readonly body: unknown,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 export async function api<T>(url: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const method = options.method ?? "GET";
   const hasBody = !["GET", "HEAD"].includes(method);
@@ -217,7 +548,18 @@ export async function api<T>(url: string, options: { method?: string; body?: unk
     ...(hasBody ? { body: JSON.stringify(options.body ?? {}) } : {}),
   });
   if (response.status === 401 && !url.includes("/auth/")) window.dispatchEvent(new Event("superagent-unauthorized"));
-  const body = await response.json() as { message?: string; error?: string } & T;
-  if (!response.ok) throw new Error(body.message ?? body.error ?? `HTTP ${response.status}`);
+  const body = await response.json() as { message?: string; error?: string | { code?: string; message?: string } } & T;
+  if (!response.ok) {
+    // The new assistant-home routes return { error: { code, message } }; older routes return a
+    // bare message or error string. Both are surfaced; neither is swallowed into a false success.
+    const structured = typeof body.error === "object" && body.error !== null ? body.error.message : undefined;
+    const code = typeof body.error === "object" && body.error !== null ? body.error.code ?? null : null;
+    throw new ApiError(
+      body.message ?? structured ?? (typeof body.error === "string" ? body.error : undefined) ?? `HTTP ${response.status}`,
+      response.status,
+      code,
+      body,
+    );
+  }
   return body;
 }

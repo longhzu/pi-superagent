@@ -28,7 +28,7 @@ const powerShellExecutable = process.env.PI_SUPERAGENT_POWERSHELL
 const sourcePiCliPath = path.resolve(process.env.PI_SUPERAGENT_PI_CLI
   ?? path.join(productRoot, "node_modules", "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js"));
 const authFile = process.env.PI_SUPERAGENT_AUTH_FILE ?? "";
-const realUpstreamUrl = process.env.PI_SUPERAGENT_REAL_UPSTREAM ?? "https://model-api.example.com/v1/chat/completions";
+const realUpstreamUrl = process.env.PI_SUPERAGENT_REAL_UPSTREAM ?? "https://news.caopi.de/v1/chat/completions";
 // The load gate measures scheduling under four workers, not one named model, so the model comes from
 // PI_SUPERAGENT_MODEL like the broker's authoritative model row; hardcoding it made the run die on a
 // token grant instead of on the behaviour under test.
@@ -142,7 +142,7 @@ function commandProject(index) {
     tokenLimit: 200_000,
     // The Scheduler re-derives the contract from this policy, so the project has to carry the same model
     // the ticket records; otherwise the deterministic guard rejects the run over a naming mismatch.
-    model: { provider: "upstream", name: acceptanceModel },
+    model: { provider: "caopi", name: acceptanceModel },
   };
 }
 
@@ -174,7 +174,7 @@ function createWorkerAgentConfig(config, brokerPort) {
   const agentDirectory = path.join(config.workerHome, "agent");
   mkdirSync(agentDirectory, { recursive: true });
   const models = JSON.parse(readFileSync(path.join(productRoot, "deployment", "worker-models.json"), "utf8"));
-  models.providers.upstream.baseUrl = `http://127.0.0.1:${brokerPort}/v1`;
+  models.providers.caopi.baseUrl = `http://127.0.0.1:${brokerPort}/v1`;
   writeFileSync(path.join(agentDirectory, "models.json"), `${JSON.stringify(models, null, 2)}\n`, { mode: 0o600 });
   const settings = readFileSync(path.join(productRoot, "deployment", "worker-settings.json"), "utf8");
   writeFileSync(path.join(agentDirectory, "settings.json"), settings, { mode: 0o600 });
@@ -223,7 +223,7 @@ function createApprovedTicket(store, contracts, project, index) {
       tokenLimit: project.tokenLimit,
       roleReservations: { Router: 20_000, Worker: 150_000, Reviewer: 30_000 },
     },
-    model: { provider: "upstream", name: acceptanceModel },
+    model: { provider: "caopi", name: acceptanceModel },
     remoteWrite: false,
     productionAccess: false,
   };
@@ -237,7 +237,7 @@ function createApprovedTicket(store, contracts, project, index) {
   return store.getTask(ticket.id);
 }
 
-// Real-model load relay. Every request is forwarded to the real upstream upstream
+// Real-model load relay. Every request is forwarded to the real caopi upstream
 // with the broker's real Authorization header passed through verbatim; the SSE
 // response bytes are replayed to Pi unchanged. Two timing controls make the load
 // deterministic without simulating any model output:
@@ -520,7 +520,7 @@ async function main() {
   const piCliPath = stagedRuntime.piCliPath;
   if (!existsSync(sourcePiCliPath)) throw new Error(`Pinned Pi CLI is missing: ${sourcePiCliPath}`);
   if (!existsSync(piCliPath)) throw new Error(`Pinned Pi CLI is missing: ${piCliPath}`);
-  if (!authFile || !existsSync(authFile)) throw new Error("Real upstream credential file is required for the real-model load acceptance.");
+  if (!authFile || !existsSync(authFile)) throw new Error("Real caopi credential file is required for the real-model load acceptance.");
   const fixtures = createFixtures(runRoot);
   const projects = fixtures.map(({ baseCommit, ...project }) => project);
   const projectsPath = path.join(runRoot, "config", "projects.yaml");
@@ -885,7 +885,7 @@ async function main() {
       cleanup: {},
       notes: [
         "The four Worker services and four pinned Pi RPC processes were real local processes.",
-        "Every model call was forwarded to the real upstream upstream; a transparent relay buffered the genuine SSE bytes behind a four-way concurrency barrier and replayed them verbatim after inspection. No model output or usage was simulated.",
+        "Every model call was forwarded to the real caopi upstream; a transparent relay buffered the genuine SSE bytes behind a four-way concurrency barrier and replayed them verbatim after inspection. No model output or usage was simulated.",
         "Each Ticket used a separate source repository, Workspace path, Workspace digest, Pi session, Assignment, and Worker slot.",
         "A human priority-100 Input was delivered in the first four-item batch under four-Ticket load while Ticket five remained queued.",
         "Real non-simulated usage settled for all four parallel Tickets and the upstream audit carries real response ids.",

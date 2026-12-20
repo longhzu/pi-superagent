@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/notification-intent.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  03:20:49
+   Duration  220ms (transform 68%, import 21%, tests 5%, worker 5%)
+
+test exit=0

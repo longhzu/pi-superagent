@@ -1,0 +1,14 @@
+
+> @superagent/web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/web
+
+
+ Test Files  4 passed (4)
+      Tests  35 passed (35)
+   Start at  00:05:10
+   Duration  1.40s (environment 88%, tests 5%, import 3%, transform 3%, worker 1%)
+
+test exit=0

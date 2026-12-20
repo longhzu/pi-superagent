@@ -1,0 +1,21 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/work-item-acceptance.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+(node:16484) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  21:24:10
+   Duration  672ms (tests 84%, transform 9%, import 6%, worker 1%)
+
+exit=0
+
+> @superagent/server@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+typecheck exit=0

@@ -55,7 +55,7 @@ export function preparePiAgentDirectory(workerHome: string, scopeId: string, bro
   }
   writeFileSync(
     path.join(agentDirectory, "auth.json"),
-    `${JSON.stringify({ upstream: { type: "api_key", key: brokerToken } })}\n`,
+    `${JSON.stringify({ caopi: { type: "api_key", key: brokerToken } })}\n`,
     { encoding: "utf8", mode: 0o600 },
   );
   return agentDirectory;
@@ -95,7 +95,7 @@ export function buildPiArguments(options: RpcOptions): string[] {
   const args = [
     options.piCliPath, "--mode", "rpc", "--no-extensions", "--extension", options.gateExtensionPath,
     "--append-system-prompt", options.soulPath, "--tools", piToolsForRole(options.role, options.agentMode, options.agentRole), "--no-mcp", "--no-approve",
-    "--provider", "upstream", "--model", "deepseek-v4.1-flash",
+    "--provider", "caopi", "--model", "deepseek-v4.1-flash",
     ...(options.resumeSessionPath
       ? ["--session", options.resumeSessionPath]
       : ["--session-dir", path.join(options.workerHome, "sessions", options.agentNodeId ?? options.assignmentId)]),

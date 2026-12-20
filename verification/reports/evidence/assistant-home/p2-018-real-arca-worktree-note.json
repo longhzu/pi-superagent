@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "worktree": {
+    "id": "b5169fd7-bca6-47d0-9aa7-59b9b45670ac::C:/Users/Administrator/AppData/Local/Temp/pi-arca-real-e2e/copy/review",
+    "identity": {
+      "key": "wt2:local:6f14359e-a7a0-43c7-81d4-bd19af7e2b13",
+      "executionHostId": "local",
+      "instanceId": "6f14359e-a7a0-43c7-81d4-bd19af7e2b13"
+    },
+    "path": "C:/Users/Administrator/AppData/Local/Temp/pi-arca-real-e2e/copy/review",
+    "head": "d1bb6bf5719c63d3907fede7997345e4df83d3cf"
+  },
+  "diffComments": [
+    {
+      "worktreeId": "b5169fd7-bca6-47d0-9aa7-59b9b45670ac::C:/Users/Administrator/AppData/Local/Temp/pi-arca-real-e2e/copy/review",
+      "filePath": "src/b.txt",
+      "source": "diff",
+      "lineNumber": 2,
+      "body": "P2-018 acceptance: clarify the added line.",
+      "side": "modified",
+      "id": "c8159297-965e-4843-9982-41c238298eb5",
+      "createdAt": 1797773863456
+    }
+  ]
+}

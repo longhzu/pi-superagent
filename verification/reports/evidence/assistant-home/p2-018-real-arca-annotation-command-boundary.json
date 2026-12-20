@@ -1,0 +1,33 @@
+{
+  "sourceLineCommands": [],
+  "annotationCommands": [
+    {
+      "command": "docs comment",
+      "summary": "Comment on a Google Doc, on quoted text or on the whole doc"
+    },
+    {
+      "command": "jira comment add",
+      "summary": "Comment on a Jira issue"
+    },
+    {
+      "command": "jira comment list",
+      "summary": "List comments on a Jira issue"
+    },
+    {
+      "command": "linear comment add",
+      "summary": "Add a comment to a Linear issue"
+    },
+    {
+      "command": "linear comment delete",
+      "summary": "Delete a Linear comment"
+    },
+    {
+      "command": "linear comment edit",
+      "summary": "Replace the body of a Linear comment"
+    },
+    {
+      "command": "tab annotations",
+      "summary": "Show the notes the user left on a browser tab and hasn't sent yet"
+    }
+  ]
+}

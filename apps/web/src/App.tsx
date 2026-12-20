@@ -17,6 +17,10 @@ import {
   type ReleaseProposals,
   type WhyTrace,
 } from "./api.js";
+import { AssistantHome } from "./assistant/AssistantHome";
+import {
+  clearDraftIfUnchanged, createLocalStateStore, localStateKey, restoreLocalState, updateLocalState,
+} from "./assistant/local-state";
 
 type View = "overview" | "assistant" | "tasks" | "coordination" | "approvals" | "sources" | "machines" | "settings";
 const activeStates = new Set(["PREPARING", "RUNNING", "WAITING_USER", "VERIFYING", "REVIEWING"]);
@@ -184,7 +188,7 @@ export function App() {
       <FullAccessBanner grants={fullAccess?.grants ?? []} onChanged={loadFullAccess} onNotice={setNotice} />
       <div className="content">
         {view === "overview" && <OverviewView overview={overview} onSelect={selectTask} onNew={() => setView("tasks")} />}
-        {view === "assistant" && <AssistantPage enabled={overview?.features.assistant === true} orchestratorEnabled={overview?.features.assistantOrchestrator === true} projects={settings?.projects ?? []} onSelect={selectTask} />}
+        {view === "assistant" && <AssistantPage enabled={overview?.features.assistant === true} orchestratorEnabled={overview?.features.assistantOrchestrator === true} assistantHomeV2={overview?.assistantHomeV2 === true} actor={session.actor} projects={settings?.projects ?? []} onSelect={selectTask} />}
         {view === "tasks" && <TasksView overview={overview} settings={settings} selectedId={selectedId} detail={detail} onSelect={selectTask} onChanged={async () => { await loadOverview(); if (selectedId) await loadDetail(selectedId); }} onNotice={setNotice} />}
         {view === "coordination" && <CoordinationView overview={overview} onSelect={selectTask} onNotice={setNotice} onChanged={loadOverview} />}
         {view === "approvals" && <ApprovalsView overview={overview} onSelect={selectTask} onChanged={loadOverview} onNotice={setNotice} />}
@@ -209,7 +213,7 @@ const assistantRefusalLabels: Record<string, string> = {
  * chat box is rendered, and no assistant route is called. The flag is decided by App (from /api/overview);
  * the server checks it again on every assistant route except the read-only budget ledger.
  */
-function AssistantPage({ enabled, orchestratorEnabled, projects, onSelect }: { enabled: boolean; orchestratorEnabled: boolean; projects: ProjectPolicy[]; onSelect: (id: string) => void }) {
+export function AssistantPage({ enabled, orchestratorEnabled, assistantHomeV2, actor, projects, onSelect }: { enabled: boolean; orchestratorEnabled: boolean; assistantHomeV2?: boolean; actor: string; projects: ProjectPolicy[]; onSelect: (id: string) => void }) {
   const [sessions, setSessions] = useState<AssistantSession[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
@@ -224,6 +228,9 @@ function AssistantPage({ enabled, orchestratorEnabled, projects, onSelect }: { e
   const loadVersion = useRef(0);
   const sending = useRef(false);
   const pendingRetry = useRef<{ target: string | null; content: string; key: string } | null>(null);
+  // P0-061: local draft/focus/position store for this actor+project+session. Degrades to memory.
+  const assistantLocalStore = useRef(createLocalStateStore(typeof window === "undefined" ? null : window.localStorage));
+  const assistantLocalKey = useRef(localStateKey({ actor }));
   const effectiveProject = projectId || projects[0]?.id || "";
   const current = sessions.find((item) => item.id === sessionId) ?? null;
   const project = projects.find((item) => item.id === current?.projectId) ?? null;
@@ -269,9 +276,20 @@ function AssistantPage({ enabled, orchestratorEnabled, projects, onSelect }: { e
   useEffect(() => {
     if (!sessionId && sessions.length) setSessionId(sessions.find((item) => item.scope === "global")?.id ?? sessions[0]?.id ?? null);
   }, [sessions, sessionId]);
-  // 任务统计与计划列表：10 秒轮询一次，失败不影响聊天区（纯读，不消耗模型用量）。
+  // P0-061: restore the unsent draft when the session changes; a cleared session restores nothing.
   useEffect(() => {
-    if (!enabled) return;
+    assistantLocalKey.current = localStateKey({
+      actor,
+      ...(current?.scope === "project" && current.projectId ? { projectId: current.projectId } : {}),
+      ...(sessionId !== null ? { sessionId } : {}),
+    });
+    setDraft(restoreLocalState(assistantLocalStore.current, assistantLocalKey.current).draft);
+  }, [actor, sessionId, current?.scope, current?.projectId]);
+  // 任务统计与计划列表：10 秒轮询一次，失败不影响聊天区（纯读，不消耗模型用量）。
+  // P0-055: when the new home is mounted it owns its own polling, so the old statistics
+  // polling does not run alongside it and the first screen never fires two poll sets.
+  useEffect(() => {
+    if (!enabled || assistantHomeV2) return;
     let active = true;
     const scopeProjectId = current?.scope === "project" ? current.projectId : null;
     const loadStatsAndPlans = async () => {
@@ -288,7 +306,7 @@ function AssistantPage({ enabled, orchestratorEnabled, projects, onSelect }: { e
     void loadStatsAndPlans();
     const timer = window.setInterval(() => { void loadStatsAndPlans(); }, 10000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [enabled, orchestratorEnabled, current?.scope, current?.projectId]);
+  }, [enabled, assistantHomeV2, orchestratorEnabled, current?.scope, current?.projectId]);
 
   if (!enabled) return <><PageTitle eyebrow="助理" title="哆啦A屁" /><div className="empty compact"><p>助理功能未开启</p><p className="muted">可在「设置 → 功能开关」里重新开启。</p></div></>;
   const open = async (nextScope: AssistantSession["scope"]) => {
@@ -311,6 +329,7 @@ function AssistantPage({ enabled, orchestratorEnabled, projects, onSelect }: { e
     const retry = pendingRetry.current;
     const content = retry?.content ?? draft;
     const idempotencyKey = retry?.key ?? `panel-${crypto.randomUUID()}`;
+    const draftStorageKey = assistantLocalKey.current;
     sending.current = true;
     setBusy(true);
     try {
@@ -333,6 +352,9 @@ function AssistantPage({ enabled, orchestratorEnabled, projects, onSelect }: { e
         return [...withoutPending, result.message, ...(result.reply ? [result.reply] : [])].sort((a, b) => a.sequence - b.sequence);
       });
       pendingRetry.current = null;
+      // Keep the stored draft while the request is in flight. Once it succeeds, clear it only
+      // if storage still contains this exact message (not newer text typed during the request).
+      clearDraftIfUnchanged(assistantLocalStore.current, draftStorageKey, content);
       await load();
     } catch (error) {
       // Do not overwrite text the operator typed while the failed request was in flight.
@@ -344,6 +366,8 @@ function AssistantPage({ enabled, orchestratorEnabled, projects, onSelect }: { e
   const updateDraft = (value: string) => {
     if (pendingRetry.current?.content !== value) pendingRetry.current = null;
     setDraft(value);
+    // P0-061: the unsent draft stays local; it never enters the API, logs or telemetry.
+    updateLocalState(assistantLocalStore.current, assistantLocalKey.current, { draft: value });
   };
   const cancelPlan = async (planId: string) => {
     setBusy(true);
@@ -373,6 +397,15 @@ function AssistantPage({ enabled, orchestratorEnabled, projects, onSelect }: { e
     : null;
   return <>
     <PageTitle eyebrow="全局助理可以跨项目回忆，项目助理只看一个项目" title="哆啦A屁" action={<span className="tag enabled">助理功能已开启</span>} />
+    {assistantHomeV2 ? (
+      <AssistantHome
+        scopeKey={current?.scope === "project" && current.projectId ? `project:${current.projectId}` : "global"}
+        {...(current?.scope === "project" && current.projectId ? { projectId: current.projectId } : {})}
+        {...(current?.id !== undefined ? { sessionId: current.id } : {})}
+        actor={actor}
+        onOpenTicket={onSelect}
+      />
+    ) : <>
     <section className="section-block assistant-report">
       <div className="section-heading"><h2>助理汇报</h2><span className="tag enabled">常驻首页 · 自动刷新</span></div>
       <p className="section-note">打开面板就会看到这份汇报，不需要先发消息。数据都读自本机，不消耗 AI 用量。可在「设置 → 功能开关」里关闭助理。</p>
@@ -392,6 +425,7 @@ function AssistantPage({ enabled, orchestratorEnabled, projects, onSelect }: { e
       <Metric label="计划" value={String(stats.plans.total)} detail={`进行中 ${stats.plans.active} · 完成 ${stats.plans.completed} · 失败 ${stats.plans.failed} · 取消 ${stats.plans.cancelled}`} icon={<ClipboardList size={18} />} />
       <Metric label="今日用量" value={String(stats.assistant.tokensToday)} detail={`${stats.assistant.callsToday} 次调用 · 近 7 日调用 ${stats.assistant.callsLast7Days} · tokens ${stats.assistant.tokensLast7Days}`} icon={<ShieldCheck size={18} />} />
     </section>}
+    </>}
     <div className="tasks-layout">
       <section className="task-list">
         <div className="section-heading"><h2>会话列表</h2><span>{sessions.length} 个</span></div>

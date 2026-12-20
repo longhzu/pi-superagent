@@ -77,7 +77,7 @@ function contractFor(ticketId) {
       tokenLimit: 200_000,
       roleReservations: { Router: 20_000, Worker: 150_000, Reviewer: 30_000 },
     },
-    model: { provider: "upstream", name: "deepseek-v4.1-flash" },
+    model: { provider: "caopi", name: "deepseek-v4.1-flash" },
     remoteWrite: false,
     productionAccess: false,
   };
@@ -314,7 +314,7 @@ async function runProbe() {
       modelExecuted: evidenceLevel === "production",
       matrix: [{ id: "A25", status: "PASS" }],
       realRequest: {
-        provider: "upstream",
+        provider: "caopi",
         model: "deepseek-v4.1-flash",
         responseStatus: response.status,
         responseBodySha256: sha256(responseBody),

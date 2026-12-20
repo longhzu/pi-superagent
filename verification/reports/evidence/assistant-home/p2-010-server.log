@@ -1,0 +1,18 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/store/feedback-drafts.test.ts src/store/work-item-schema.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+(node:8444) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17180) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  04:18:50
+   Duration  1.58s (tests 74%, transform 23%, import 3%)
+
+server exit=0

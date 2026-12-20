@@ -1,0 +1,16 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/notification-dispatch.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+(node:4304) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  03:26:47
+   Duration  486ms (tests 74%, transform 17%, import 8%, worker 1%)
+
+test exit=0

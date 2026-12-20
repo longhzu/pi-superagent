@@ -82,7 +82,7 @@ function contractFor(ticketId) {
       tokenLimit: 200_000,
       roleReservations: { Router: 20_000, Worker: 150_000, Reviewer: 30_000 },
     },
-    model: { provider: "upstream", name: "deepseek-v4.1-flash" },
+    model: { provider: "caopi", name: "deepseek-v4.1-flash" },
     remoteWrite: false,
     productionAccess: false,
   };
@@ -322,7 +322,7 @@ function prepareStageHome(root, index, stage) {
   writeFileSync(path.join(home, "projects.yaml"), 'schemaVersion: "0.1"\nprojects: []\n', { encoding: "utf8", mode: 0o600 });
   writeFileSync(
     path.join(home, "control", "agent", "auth.json"),
-    `${JSON.stringify({ upstream: { type: "api_key", key: "a27-isolated-not-a-real-credential" } })}\n`,
+    `${JSON.stringify({ caopi: { type: "api_key", key: "a27-isolated-not-a-real-credential" } })}\n`,
     { encoding: "utf8", mode: 0o600 },
   );
   return home;

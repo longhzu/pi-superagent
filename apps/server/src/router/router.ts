@@ -22,7 +22,7 @@ export interface ProposalRouter {
   propose?(ticketId: string, options?: { systemCategory?: string }): Promise<TaskProposal>;
 }
 
-export class UpstreamRouter implements ProposalRouter {
+export class CaopiRouter implements ProposalRouter {
   constructor(
     private readonly store: Store,
     private readonly broker: ModelBroker,
@@ -111,3 +111,7 @@ export class UpstreamRouter implements ProposalRouter {
     return { ...proposal, ambiguities: [], allowedRoots };
   }
 }
+
+// Public snapshot and older tests use the provider-neutral name. Production release 15
+// exports CaopiRouter because its broker credential is now stored under `auth.caopi`.
+export { CaopiRouter as UpstreamRouter };

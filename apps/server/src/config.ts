@@ -102,6 +102,12 @@ export interface SuperAgentConfig {
   projects: ProjectPolicy[];
   /** Null when PI_SUPERAGENT_HINDSIGHT_URL is unset; the panel then uses the structured port only. */
   hindsight: HindsightConfig | null;
+  /**
+   * New assistant home page (P0). Off unless PI_SUPERAGENT_ASSISTANT_HOME_V2 is exactly "1".
+   * Presentation only: ledger writes, event catch-up and backfill keep running when it is off.
+   * The assistant master flag still has priority in the overview response.
+   */
+  assistantHomeV2: boolean;
 }
 
 function envPort(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
@@ -148,6 +154,15 @@ function envUpstreamTimeoutMs(env: NodeJS.ProcessEnv): number {
     throw new Error("PI_SUPERAGENT_UPSTREAM_TIMEOUT_MS must be between 1000 and 600000.");
   }
   return value;
+}
+
+function envAssistantHomeV2(env: NodeJS.ProcessEnv): boolean {
+  const raw = env.PI_SUPERAGENT_ASSISTANT_HOME_V2;
+  if (raw === undefined || raw === "") return false;
+  if (raw !== "0" && raw !== "1") {
+    throw new Error("PI_SUPERAGENT_ASSISTANT_HOME_V2 must be 0, 1, or unset.");
+  }
+  return raw === "1";
 }
 
 function envHindsight(env: NodeJS.ProcessEnv): HindsightConfig | null {
@@ -269,6 +284,7 @@ export function loadConfig(input: { rootDir: string; env?: NodeJS.ProcessEnv }):
     reviewerProfile,
     projects,
     hindsight: envHindsight(env),
+    assistantHomeV2: envAssistantHomeV2(env),
     workerEnvironment: {
       // WindowsPowerShell\v1.0 must be on the scoped PATH: the Worker spawns
       // PowerShell by name and Pi's powershell tool resolves it through PATH.

@@ -1,0 +1,51 @@
+PASS arca-cli-version: version=1.4.215
+PASS arca-cli-command-surface: schema=1 declared=440 actual=440 unique=440 missing=none
+PASS arca-source-line-note-cli-boundary: source-line-note-cli=0; tab annotations=browser tabs; docs/jira/linear comment=document or issue comments
+PASS arca-desktop-window: running=true window=available runtime=ready version=1.4.215
+PASS arca-real-candidate: head=d1bb6bf5719c tree=5f5bcea95a7d lines=2
+PASS arca-real-worktree-note: selector=identity:wt2:local:6f14359e-a7a0-43c7-81d4-bd19af7e2b13 file=src/b.txt line=2 persisted=true
+PASS arca-browser-tab-annotations-boundary: exit=1 code=browser_no_tab semantics=browser-tab-only
+PASS arca-file-diff: ok=true opened=true file=src/b.txt
+PASS arca-file-open-line: ok=true opened=true line=2 focus=true
+PASS arca-copied-note-parse: notes=1 file=src/b.txt line=2 sha256=91dfa6cba03a stableId=arca-clipboard-fbae4b79ac21
+PASS arca-real-note-import: first=ok replayDuplicate=true rows=1
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/b.txt', LF will be replaced by CRLF the next time Git touches it
+Cloning into 'C:\Users\ADMINI~1\AppData\Local\Temp\pi-p2-e2e-xfegBH\copy\review'...
+done.
+Note: switching to '8c709fde7bc44d21889786c83ef5883d2122f276'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 8c709fd add b
+PASS review-copy: ok=true commit=true
+PASS committed-diff: files=1 independent=1
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+PASS uncommitted-diff: files=src/a.txt,src/c.txt
+PASS annotation-import: ok=true
+PASS feedback-one-input: before=1 after=2 ok=true reason=null replayDuplicate=true replayReason=null
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+PASS annotation-expire: old=stale next=current state=stale relocated=2 staleSubmit=review_session_stale
+PASS offline-degradation: state=offline
+PASS manual-open-fallback: steps=4
+PASS revocation-falls-back-to-pi: before=true revoked=true replay=revoked manualSteps=4
+PASS arca-done-not-delivered: before=DRAFT after=DRAFT
+NOT_RUN linux-platform: current host is not Linux; no WSL/Docker/VM distribution and CI requires a forbidden push
+
+21 PASS / 0 FAIL / 1 NOT_RUN

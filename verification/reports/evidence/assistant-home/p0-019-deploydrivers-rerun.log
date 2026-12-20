@@ -1,0 +1,79 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/source/acceptance/deployment-drivers.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+ ❯ src/source/acceptance/deployment-drivers.test.ts (16 tests | 1 failed) 1345ms
+   ❯ workstation drivers support an isolated second deployment (13)
+     × reads a supplied credential in both shapes and refuses unusable files loudly 369ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/source/acceptance/deployment-drivers.test.ts > workstation drivers support an isolated second deployment > reads a supplied credential in both shapes and refuses unusable files loudly
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'Exception calling "Protect" with "3" argument(s): "Access is denied.\r\n' +
++   '"\r\n' +
++   'At line:1 char:141\r\n' +
++   "+ ...  + [char]0);[IO.File]::WriteAllText('C:\\\\Users\\\\Administrator\\\\AppDat ...\r\n" +
++   '+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n' +
++   '    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException\r\n' +
++   '    + FullyQualifiedErrorId : CryptographicException\r\n' +
++   ' \r\n' +
++   'Worker password file is missing: C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\psa-cred-SDd31P\\\\dpapi.txt\r\n' +
++   'At C:\\PiArcaWork\\pi-superagent\\deployment\\target-host.ps1:124 char:46\r\n' +
++   '+ ... iteralPath $Path)) { throw "Worker password file is missing: $Path" }\r\n' +
++   '+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n' +
++   '    + CategoryInfo          : OperationStopped: (Worker password...d31P\\\\dpapi.txt:String) [], RuntimeException\r\n' +
++   '    + FullyQualifiedErrorId : Worker password file is missing: C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\psa-cre \r\n' +
++   '   d-SDd31P\\\\dpapi.txt'
+- 'READER_OK'
+
+
+- Expected
++ Received
+
+- READER_OK
++ Exception calling "Protect" with "3" argument(s): "Access is denied.
++ "
++ At line:1 char:141
++ + ...  + [char]0);[IO.File]::WriteAllText('C:\\Users\\Administrator\\AppDat ...
++ +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
++     + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
++     + FullyQualifiedErrorId : CryptographicException
++  
++ Worker password file is missing: C:\\Users\\Administrator\\AppData\\Local\\Temp\\psa-cred-SDd31P\\dpapi.txt
++ At C:\PiArcaWork\pi-superagent\deployment\target-host.ps1:124 char:46
++ + ... iteralPath $Path)) { throw "Worker password file is missing: $Path" }
++ +                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
++     + CategoryInfo          : OperationStopped: (Worker password...d31P\\dpapi.txt:String) [], RuntimeException
++     + FullyQualifiedErrorId : Worker password file is missing: C:\\Users\\Administrator\\AppData\\Local\\Temp\\psa-cre 
++    d-SDd31P\\dpapi.txt
+
+ ❯ src/source/acceptance/deployment-drivers.test.ts:134:14
+    132|         + "if ($a -eq 'unit-test-secret' -and $b -eq 'literal-secret')…
+    133|       );
+    134|       assert.equal(roundTrip.stdout.trim(), "READER_OK");
+       |              ^
+    135|
+    136|       // A blob that looks protected but cannot be unwrapped has to be…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  20:57:40
+   Duration  1.52s (tests 99%, import 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path C:\PiArcaWork\pi-superagent\apps\server
+npm error workspace @superagent/server@0.1.0
+npm error location C:\PiArcaWork\pi-superagent\apps\server
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c vitest run src/source/acceptance/deployment-drivers.test.ts
+exit=1

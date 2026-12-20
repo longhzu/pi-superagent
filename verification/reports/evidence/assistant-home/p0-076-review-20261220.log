@@ -1,0 +1,12 @@
+(node:126764) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+backup sha256=6311b19002c9f8420d208df4511dd2eb752e08b88e51b38f439f6a7b9762a8ae
+migrated to v37; v25 applied=true
+integrity=ok foreign_key_check=clean
+backfill processed=1 created=1
+counts after migration+writes: {"items":2,"revisions":2,"tickets":0,"events":1,"tasks":0}
+restart counts: {"items":2,"revisions":2,"tickets":0,"events":1,"tasks":0}; v25 rows=1
+backup v24 shapes intact; legacy plans=1
+switch-off old stats shape: tickets.total=0 plans.total=1
+switch-on counts: {"items":3,"revisions":3,"tickets":0,"events":1,"tasks":0}; new record visible=true
+rehearsal complete

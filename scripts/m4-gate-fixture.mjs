@@ -39,7 +39,7 @@ export function contractFor({ ticketId, projectId, policyVersion = "m4-v1", mode
     baseCommit: "a".repeat(40),
     policyVersion,
     budget: { activeMinutes: 30, repairRounds: 2, tokenLimit: 200_000, roleReservations: { Router: 20_000, Worker: 150_000, Reviewer: 30_000 } },
-    model: { provider: "upstream", name: model },
+    model: { provider: "caopi", name: model },
     remoteWrite: false,
     productionAccess: false,
   };

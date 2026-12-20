@@ -1,0 +1,4 @@
+paths blocks: 2 with fusion: 2
+npm run check: true
+smoke: true
+old order gone: true

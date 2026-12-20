@@ -62,7 +62,7 @@ function contractFor(ticketId, goal, scenario) {
       tokenLimit: 200_000,
       roleReservations: { Router: 20_000, Worker: 150_000, Reviewer: 30_000 },
     },
-    model: { provider: "upstream", name: "deepseek-v4.1-flash" },
+    model: { provider: "caopi", name: "deepseek-v4.1-flash" },
     remoteWrite: false,
     productionAccess: false,
   };

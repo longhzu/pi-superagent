@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "1.0",
+  "runId": "p1-021",
+  "generatedAt": "2026-12-20T13:27:15.211Z",
+  "summary": {
+    "pass": 25,
+    "fail": 0,
+    "total": 25
+  },
+  "checks": [
+    {
+      "id": "stop-preview-initial",
+      "status": "PASS",
+      "detail": "inFlight=1 undispatched=2"
+    },
+    {
+      "id": "browser-home-focus",
+      "status": "PASS",
+      "detail": "Pi SuperAgent home focused the isolated target"
+    },
+    {
+      "id": "browser-stop-not-prechecked",
+      "status": "PASS",
+      "detail": "radios=[false,false]"
+    },
+    {
+      "id": "stop-confirmation-stale-rebind",
+      "status": "PASS",
+      "detail": "status=409 inFlight=2 workerCalls=0 confirmations=0"
+    },
+    {
+      "id": "multi-ticket-partial-stop",
+      "status": "PASS",
+      "detail": "stillRunning=1 cancelledSteps=2 A=stopped B=failed"
+    },
+    {
+      "id": "multi-ticket-partial-db",
+      "status": "PASS",
+      "detail": "A=CANCELLED B=PREPARING plan=CANCELLED"
+    },
+    {
+      "id": "stop-retry-safe-idempotent",
+      "status": "PASS",
+      "detail": "A=T-20261220-F548CDF0 receipts=processing>stopped B=T-20261220-8602B8E2 receipts=processing>failed>processing>stopped calls=[\"T-20261220-8602B8E2\",\"T-20261220-F548CDF0\",\"T-20261220-8602B8E2\"] status=200 retryableBefore=[\"T-20261220-8602B8E2\"] outcomes=[{\"ticketId\":\"T-20261220-8602B8E2\",\"result\":\"stopped\",\"note\":null}] states=CANCELLED/CANCELLED"
+    },
+    {
+      "id": "browser-keyboard-and-request-evidence",
+      "status": "PASS",
+      "detail": "focus=\"详情\" network=GET /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview 200,POST /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop 409,POST /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop 200,POST /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop/retry 200,GET /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview 200,GET /api/assistant/work-items/W-57eacc67-cf63-472b-b507-a896df52bc8a/stop-preview 200"
+    },
+    {
+      "id": "ambiguity-pauses-without-plan",
+      "status": "PASS",
+      "detail": "question=true draft=OPEN plans=1->1"
+    },
+    {
+      "id": "ambiguity-answer-creates-one-plan",
+      "status": "PASS",
+      "detail": "status=200 plans=1->2 draft=ANSWERED"
+    },
+    {
+      "id": "overall-acceptance-explicit-pass",
+      "status": "PASS",
+      "detail": "passed=true state=ACCEPTED todayAccepted=1"
+    },
+    {
+      "id": "pending-approvals-not-swallowed",
+      "status": "PASS",
+      "detail": "queued=2 distinctKeys=2"
+    },
+    {
+      "id": "crash-request-reached-controlled-worker",
+      "status": "PASS",
+      "detail": "held=true receipt=processing task=PREPARING"
+    },
+    {
+      "id": "crash-processing-receipt-persisted",
+      "status": "PASS",
+      "detail": "receipts=processing task=PREPARING"
+    },
+    {
+      "id": "crash-lease-fencing-expires-before-restart",
+      "status": "PASS",
+      "detail": "leaseExpiresAt=2026-12-20T13:27:13.286Z expired=true"
+    },
+    {
+      "id": "crash-receipt-conservative-after-restart",
+      "status": "PASS",
+      "detail": "task=INTERRUPTED receipt=processing retry=409/STOP_NOT_RETRYABLE workerCalls=4"
+    },
+    {
+      "id": "stop-replay-idempotent-after-restart",
+      "status": "PASS",
+      "detail": "replayed=true outcomes=2 receipts=6 workerCalls=4"
+    },
+    {
+      "id": "overall-acceptance-replay-idempotent-after-restart",
+      "status": "PASS",
+      "detail": "passed=true passEvents=1->1"
+    },
+    {
+      "id": "notification-outbox-survives-restart",
+      "status": "PASS",
+      "detail": "queuedBefore=13 preserved=13 added=decision_needed,stop_receipt approvals=2"
+    },
+    {
+      "id": "notification-idempotent-dispatch-and-approvals",
+      "status": "PASS",
+      "detail": "sent=15 approvals=decision_needed,decision_needed replaySent=0"
+    },
+    {
+      "id": "new-approval-not-suppressed-by-old-sent-facts",
+      "status": "PASS",
+      "detail": "queued=1 sent=1"
+    },
+    {
+      "id": "restart-preserves-accepted-statistics",
+      "status": "PASS",
+      "detail": "before=1 after=1"
+    },
+    {
+      "id": "candidate-invalidation-decrements-statistics",
+      "status": "PASS",
+      "detail": "state=BLOCKED blockers=1 uiAccepted=1->0 rerunPassed=false"
+    },
+    {
+      "id": "candidate-reverification-restores-statistics-with-history",
+      "status": "PASS",
+      "detail": "passed=true reasons=[] accepted=1 history=overall_acceptance_passed>overall_acceptance_failed>overall_acceptance_passed evidenceValid=true reviewValid=yes"
+    },
+    {
+      "id": "database-integrity-after-recovery",
+      "status": "PASS",
+      "detail": "integrity=ok foreignKeys=0"
+    }
+  ],
+  "screenshots": [
+    "p1-stop-preview.png",
+    "p1-stop-stale-refresh.png",
+    "p1-stop-partial-receipt.png",
+    "p1-stop-retry-complete.png",
+    "p1-stop-receipt-after-reopen.png",
+    "p1-home-accepted.png",
+    "p1-home-invalidated.png",
+    "p1-home-reaccepted.png"
+  ]
+}

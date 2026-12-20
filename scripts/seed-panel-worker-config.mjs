@@ -15,10 +15,10 @@ if (!workerHome || !path.isAbsolute(workerHome)) {
 const agentDir = path.join(workerHome, "agent");
 mkdirSync(agentDir, { recursive: true, mode: 0o700 });
 const models = JSON.parse(readFileSync(path.join(root, "deployment", "worker-models.json"), "utf8"));
-if (!models.providers?.upstream || typeof models.providers.upstream.apiKey !== "string") {
-  throw new Error("worker-models.json is missing the expected upstream provider.");
+if (!models.providers?.caopi || typeof models.providers.caopi.apiKey !== "string") {
+  throw new Error("worker-models.json is missing the expected caopi provider.");
 }
-models.providers.upstream.baseUrl = "http://127.0.0.1:4418/v1";
+models.providers.caopi.baseUrl = "http://127.0.0.1:4418/v1";
 const files = [
   [path.join(agentDir, "models.json"), `${JSON.stringify(models, null, 2)}\n`],
   [path.join(agentDir, "settings.json"), readFileSync(path.join(root, "deployment", "worker-settings.json"), "utf8")],
@@ -28,5 +28,5 @@ for (const [file, contents] of files) {
   chmodSync(file, 0o600);
 }
 const digest = (contents) => createHash("sha256").update(contents).digest("hex");
-console.log(`baseUrl=${models.providers.upstream.baseUrl}`);
+console.log(`baseUrl=${models.providers.caopi.baseUrl}`);
 for (const [file, contents] of files) console.log(`${path.basename(file)} sha256=${digest(contents)}`);

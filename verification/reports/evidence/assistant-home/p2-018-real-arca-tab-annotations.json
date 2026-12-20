@@ -1,0 +1,15 @@
+{
+  "exitCode": 1,
+  "response": {
+    "id": "12e2f48e-9467-4a84-8800-f02e8ceb1063",
+    "ok": false,
+    "error": {
+      "code": "browser_no_tab",
+      "message": "No browser tab open in this worktree"
+    },
+    "_meta": {
+      "runtimeId": "86a6aacd-f018-482a-926e-c7453d1a6018"
+    }
+  },
+  "interpretation": "tab annotations is browser-tab-only and is never counted as source diff annotation support"
+}

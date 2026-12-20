@@ -17,6 +17,23 @@ export function cleanGitEnv(base: NodeJS.ProcessEnv = process.env): NodeJS.Proce
   };
 }
 
+/**
+ * Keep inherited Git control variables out while preserving the normal OS/user config locations.
+ * Review diffs need the same EOL/attribute semantics as the checkout Git created; otherwise a
+ * CRLF checkout on Windows looks dirty when system/global `core.autocrlf` is intentionally hidden.
+ */
+export function gitConfigEnv(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const env = cleanGitEnv(base);
+  delete env.GIT_CONFIG_NOSYSTEM;
+  for (const key of [
+    "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "XDG_CONFIG_HOME",
+  ]) {
+    const value = base[key];
+    if (value !== undefined) env[key] = value;
+  }
+  return env;
+}
+
 export async function runGit(
   executable: string,
   cwd: string,

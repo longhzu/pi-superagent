@@ -1,7 +1,7 @@
 {
   "providers": {
-    "upstream": {
-      "name": "Upstream through SuperAgent broker",
+    "caopi": {
+      "name": "caopi through SuperAgent broker",
       "authHeader": true,
       "baseUrl": "http://127.0.0.1:4318/v1",
       "apiKey": "$PI_SUPERAGENT_BROKER_TOKEN",

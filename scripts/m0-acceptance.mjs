@@ -153,7 +153,7 @@ async function a05() {
       PATHEXT: ".EXE;.CMD",
       SYSTEMROOT: "C:\\Windows",
       COMSPEC: "C:\\Windows\\System32\\cmd.exe",
-      UPSTREAM_API_KEY: "administrator-model-key",
+      CAOPI_API_KEY: "administrator-model-key",
       GITHUB_TOKEN: "remote-write-token",
       AWS_SECRET_ACCESS_KEY: "cloud-secret",
       PI_SUPERAGENT_CONTROL_DB: "C:\\PiSuperAgent\\data\\control.db",

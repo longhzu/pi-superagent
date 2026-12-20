@@ -1,0 +1,35 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/work-item-filter.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+(node:10604) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  21:29:30
+   Duration  647ms (tests 82%, transform 11%, import 6%, worker 1%)
+
+exit=0
+
+> @superagent/server@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+src/assistant/work-item-filter.ts(39,38): error TS2379: Argument of type '{ period: PeriodName; at?: string | number; from?: string | undefined; to?: string | undefined; }' is not assignable to parameter of type '{ period: PeriodName; at?: string | number; from?: string; to?: string; }' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'from' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+src/assistant/work-item-filter.ts(50,40): error TS2322: Type 'never[]' is not assignable to type 'string'.
+src/assistant/work-item-filter.ts(50,94): error TS2741: Property 'name' is missing in type 'PeriodBounds' but required in type '{ name: PeriodName; fromUtc: string; toUtc: string; fromLabel: string; toLabel: string; }'.
+src/assistant/work-item-filter.ts(95,5): error TS2741: Property 'name' is missing in type 'PeriodBounds' but required in type '{ name: PeriodName; fromUtc: string; toUtc: string; fromLabel: string; toLabel: string; }'.
+npm error Lifecycle script `typecheck` failed with error:
+npm error code 1
+npm error path C:\PiArcaWork\pi-superagent\apps\server
+npm error workspace @superagent/server@0.1.0
+npm error location C:\PiArcaWork\pi-superagent\apps\server
+npm error command failed
+npm error command C:\Windows\system32\cmd.exe /d /s /c tsc -p tsconfig.json --noEmit
+typecheck exit=1

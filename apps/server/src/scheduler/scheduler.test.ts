@@ -35,7 +35,7 @@ function fixture(stop: (input: { assignmentId: string }) => Promise<{ acknowledg
     commands: [{ id: "check", label: "Check", executable: "node", args: ["--test"], timeoutMs: 30000 }],
     acceptance: proposal.acceptance, baseCommit: "a".repeat(40), policyVersion: "v1",
     budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } },
-    model: { provider: "upstream", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
+    model: { provider: "caopi", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
   };
   const mandate = createMandate({ mandateId: randomUUID(), contract, confirmedBy: "Administrator", confirmedAt: new Date().toISOString() + randomUUID() });
   store.saveContractForRepair(mandate);
@@ -583,7 +583,7 @@ describe("scheduler recovery", () => {
       commands: [{ id: "check", label: "Check", executable: "node", args: ["--test"], timeoutMs: 30000 }],
       acceptance: proposal.acceptance, baseCommit: "a".repeat(40), policyVersion: "v1",
       budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } },
-      model: { provider: "upstream", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
+      model: { provider: "caopi", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
     };
     const mandate = createMandate({ mandateId: randomUUID(), contract, confirmedBy: "Administrator", confirmedAt: new Date().toISOString() });
     store.saveContractForRepair(mandate);
@@ -652,7 +652,7 @@ describe("scheduler recovery", () => {
       includedScope: ["src"], excludedScope: [], allowedRoots: ["src"], commands: [],
       acceptance: [{ id: "A1", text: "Done", required: true }], baseCommit, policyVersion: "v1",
       budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } },
-      model: { provider: "upstream", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
+      model: { provider: "caopi", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
     };
     const mandate = createMandate({ mandateId: randomUUID(), contract, confirmedBy: "Administrator", confirmedAt: new Date().toISOString() });
     store.saveContractForRepair(mandate);
@@ -715,7 +715,7 @@ describe("scheduler recovery", () => {
       includedScope: ["src"], excludedScope: [], allowedRoots: ["src"], commands: [],
       acceptance: [{ id: "A1", text: "Done", required: true }], baseCommit, policyVersion: "v1",
       budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } },
-      model: { provider: "upstream", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
+      model: { provider: "caopi", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
     };
     const mandate = createMandate({ mandateId: randomUUID(), contract, confirmedBy: "Administrator", confirmedAt: new Date().toISOString() });
     store.saveContractForRepair(mandate);
@@ -789,7 +789,7 @@ describe("shared memory recall at dispatch", () => {
       commands: [{ id: "check", label: "Check", executable: process.execPath, args: ["--version"], timeoutMs: 30000 }],
       acceptance: proposal.acceptance, baseCommit, policyVersion: "v1",
       budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } },
-      model: { provider: "upstream", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
+      model: { provider: "caopi", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
     };
     const mandate = createMandate({ mandateId: randomUUID(), contract, confirmedBy: "Administrator", confirmedAt: new Date().toISOString() });
     store.saveContractAndQueue(mandate);

@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 C:/Users/Administrator/Documents/ChatGPT/开发/pi-superagent/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  23 passed (23)
+   Start at  21:55:44
+   Duration  1.40s (environment 66%, tests 25%, import 5%, transform 3%)
+

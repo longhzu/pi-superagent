@@ -1,0 +1,40 @@
+NOT_RUN arca-cli-version: probe CLI unavailable at C:\Users\ADMINI~1\AppData\Local\Temp\Arca-v1.4.215-probe
+NOT_RUN arca-cli-command-surface: probe CLI unavailable
+NOT_RUN arca-desktop-window: installed Arca app required; headless source clone cannot start the runtime
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/b.txt', LF will be replaced by CRLF the next time Git touches it
+Cloning into 'C:\Users\ADMINI~1\AppData\Local\Temp\pi-p2-e2e-P38nPg\copy\review'...
+done.
+Note: switching to '02f77078c945179b7ae0d00b7d66e7247b0598bb'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 02f7707 add b
+PASS review-copy: ok=true commit=true
+PASS committed-diff: files=1 independent=1
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+PASS uncommitted-diff: files=src/a.txt,src/c.txt
+PASS annotation-import: ok=true
+PASS feedback-one-input: before=1 after=2 ok=true reason=null replayDuplicate=true replayReason=null
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+PASS annotation-expire: old=stale next=current state=stale relocated=2 staleSubmit=review_session_stale
+PASS offline-degradation: state=offline
+PASS manual-open-fallback: steps=4
+PASS arca-done-not-delivered: before=DRAFT after=DRAFT
+NOT_RUN linux-platform: no WSL distribution on this host; CI requires a push which the task forbids
+
+9 PASS / 0 FAIL / 4 NOT_RUN

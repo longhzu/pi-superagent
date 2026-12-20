@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { verifyMandate, type ControlOperation, type PendingAction } from "@superagent/contracts";
 import type { SuperAgentConfig } from "../config.js";
 import type { Store } from "../store/store.js";
+import { TERMINAL_TICKET_STATES } from "../store/store.js";
 import { assertContractUnchanged } from "../domain/policy.js";
 import type { WorkspaceManager } from "../workspace/workspace-manager.js";
 import { isWorkerPredispatchError, type WorkerControl } from "../worker/worker-client.js";
@@ -584,18 +585,51 @@ export class Scheduler {
 
   async cancel(ticketId: string): Promise<void> {
     const task = this.store.getTask(ticketId);
+    if (task.state === "CANCELLED") return;
+    if ((TERMINAL_TICKET_STATES as readonly string[]).includes(task.state)) {
+      throw new Error(`Ticket ${ticketId} is already terminal in state ${task.state}; it cannot be cancelled retroactively.`);
+    }
     this.broker.revokeTicket(ticketId);
+    const failures: string[] = [];
     const root = task.activeAssignmentId ? this.store.getRootAgentNode(task.activeAssignmentId) : null;
     if (root && this.agents) {
-      try { await this.agents.cancel(root.id, "Ticket cancelled by Administrator."); }
-      catch (error) { this.store.appendEvent(ticketId, { type: "agent_cancel_error", level: "error", message: error instanceof Error ? error.message : String(error) }); }
+      try {
+        await this.agents.cancel(root.id, "Ticket cancelled by Administrator.");
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`agent: ${message}`);
+        this.store.appendEvent(ticketId, { type: "agent_cancel_error", level: "error", message });
+      }
     }
     if (task.activeAssignmentId) {
       const assignment = this.store.getAssignment(task.activeAssignmentId);
-      try { await this.stopAssignment(ticketId, assignment.id, assignment.leaseGeneration); }
-      finally {
+      try {
+        await this.stopAssignment(ticketId, assignment.id, assignment.leaseGeneration);
         this.store.updateAssignment(assignment.id, { state: "CANCELLED" });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`worker: ${message}`);
+        this.store.appendEvent(ticketId, { type: "worker_stop_error", level: "error", message });
       }
+    }
+    // Do not overwrite a Ticket that finished concurrently with the cancellation. In particular,
+    // a late "stopped" response must never turn a real delivery into a cancellation.
+    const current = this.store.getTask(ticketId);
+    if ((TERMINAL_TICKET_STATES as readonly string[]).includes(current.state)) {
+      if (current.state !== "CANCELLED") {
+        this.store.appendEvent(ticketId, {
+          type: "cancel_arrived_after_terminal", level: "warn",
+          message: `Cancellation arrived after the Ticket became ${current.state}; its terminal fact was preserved.`,
+        });
+      }
+      if (failures.length > 0) throw new Error(`Cancellation could not be fully verified: ${failures.join("; ")}`);
+      return;
+    }
+    if (failures.length > 0) {
+      // The broker is fenced, but the worker/agent tree was not proven stopped. Leaving the Ticket
+      // non-terminal lets the per-ticket stop receipt report processing/failed and allows an
+      // explicit retry without inventing a successful cancellation.
+      throw new Error(`Cancellation could not be fully verified: ${failures.join("; ")}`);
     }
     this.store.closeActiveBudgetSegments(ticketId, "cancelled_by_administrator");
     this.store.updateTask(ticketId, { state: "CANCELLED", activeAssignmentId: null, failureReason: "Cancelled by Administrator." });

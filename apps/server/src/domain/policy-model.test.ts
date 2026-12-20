@@ -40,7 +40,7 @@ const baseCommit = "b".repeat(40);
 describe("contract model binding", () => {
   it("keeps the historical default byte-for-byte when a project names no model", () => {
     const contract = compileContract({ ticketId: "T-1", project: project(), proposal, baseCommit });
-    assert.deepEqual(contract.model, { provider: "upstream", name: "deepseek-v4.1-flash" });
+    assert.deepEqual(contract.model, { provider: "caopi", name: "deepseek-v4.1-flash" });
     assert.deepEqual(DEFAULT_UPSTREAM_MODEL, contract.model);
     assert.doesNotThrow(() => assertContractUnchanged(contract, project(), baseCommit));
   });
@@ -90,7 +90,7 @@ describe("resolveUpstreamModel", () => {
 
   it("falls back to the deployment override, then the default", () => {
     assert.deepEqual(resolveUpstreamModel(null, { PI_SUPERAGENT_MODEL: "override-model" }),
-      { provider: "upstream", name: "override-model" });
+      { provider: "caopi", name: "override-model" });
     assert.deepEqual(resolveUpstreamModel(null, {}), DEFAULT_UPSTREAM_MODEL);
     assert.deepEqual(resolveUpstreamModel({ provider: "", name: "  " }, {}), DEFAULT_UPSTREAM_MODEL);
   });

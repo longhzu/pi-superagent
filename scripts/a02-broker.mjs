@@ -56,7 +56,7 @@ function contractFor(ticketId) {
       tokenLimit: 200_000,
       roleReservations: { Router: 20_000, Worker: 150_000, Reviewer: 30_000 },
     },
-    model: { provider: "upstream", name: "deepseek-v4.1-flash" },
+    model: { provider: "caopi", name: "deepseek-v4.1-flash" },
     remoteWrite: false,
     productionAccess: false,
   };
@@ -170,7 +170,7 @@ try {
       : "The isolated Broker did not produce a complete real model request and usage record."),
     runId,
     modelExecuted,
-    provider: "upstream",
+    provider: "caopi",
     model: "deepseek-v4.1-flash",
     endpoint: { host: "127.0.0.1", port: brokerPort },
     lease: context ? {

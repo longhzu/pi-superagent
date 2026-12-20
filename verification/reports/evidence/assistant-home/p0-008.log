@@ -1,0 +1,19 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/work-item-focus.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  06:34:26
+   Duration  204ms (transform 68%, import 18%, worker 7%, tests 7%, environment 1%)
+
+exit=0
+
+> @superagent/server@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+typecheck exit=0

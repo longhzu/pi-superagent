@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/goal-ambiguity.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  02:06:22
+   Duration  212ms (transform 60%, import 26%, tests 7%, worker 6%)
+
+test exit=0

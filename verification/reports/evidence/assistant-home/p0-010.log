@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/progress-intent.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  06:36:59
+   Duration  203ms (transform 60%, import 21%, worker 9%, tests 9%, environment 1%)
+
+exit=0

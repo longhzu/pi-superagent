@@ -1,0 +1,13 @@
+{
+  "id": "d792a6ea-9ea2-4953-b350-b1bb413b89ea",
+  "ok": true,
+  "result": {
+    "worktree": "b5169fd7-bca6-47d0-9aa7-59b9b45670ac::C:/Users/Administrator/AppData/Local/Temp/pi-arca-real-e2e/copy/review",
+    "relativePath": "src/b.txt",
+    "kind": "text",
+    "opened": true
+  },
+  "_meta": {
+    "runtimeId": "86a6aacd-f018-482a-926e-c7453d1a6018"
+  }
+}

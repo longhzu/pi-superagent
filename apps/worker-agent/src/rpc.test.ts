@@ -94,10 +94,10 @@ describe("Pi role and environment boundary", () => {
       const second = preparePiAgentDirectory(workerHome, "00000000-0000-4000-8000-000000000002", "second-broker-token");
       assert.notEqual(first, second);
       assert.deepEqual(JSON.parse(readFileSync(path.join(first, "auth.json"), "utf8")), {
-        upstream: { type: "api_key", key: "first-broker-token" },
+        caopi: { type: "api_key", key: "first-broker-token" },
       });
       assert.deepEqual(JSON.parse(readFileSync(path.join(second, "auth.json"), "utf8")), {
-        upstream: { type: "api_key", key: "second-broker-token" },
+        caopi: { type: "api_key", key: "second-broker-token" },
       });
       assert.equal(readFileSync(path.join(first, "models.json"), "utf8"), '{"providers":{}}\n');
       clearPiAgentCredentials(first);

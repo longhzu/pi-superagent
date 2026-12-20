@@ -1,0 +1,16 @@
+warning: in the working copy of 'src/a.txt', LF will be replaced by CRLF the next time Git touches it
+(node:139684) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:164480) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS clarification-question: reply=这个目标覆盖哪些数据范围？
+PASS clarification-draft: draft=AGD-5D29B1FA-7E6
+PASS plan-created: plans=2 kind=text
+PASS stop-preview: token=ee1c4227 inFlight=0 undispatched=1
+PASS stop-executed: status=200 mode=stopFurtherDispatch ok=true stillRunning=0/0 fullyCancelled=true error=none
+PASS overall-acceptance: passed=true state=ACCEPTED
+PASS notification-receipt: sent=9 targetSent=1 replayDuplicate=true
+PASS old-shape-stable: brief keys=11
+PASS new-home-readable: coverage=complete
+
+9/9 P1 chains PASS

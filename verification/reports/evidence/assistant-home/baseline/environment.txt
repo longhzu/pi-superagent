@@ -1,0 +1,10 @@
+# P0-001 基线环境清单（脱敏）
+主机: PC-20260921OWHQ
+仓库: C:\PiArcaWork\pi-superagent
+git status --short --branch: "## main...origin/main" + "?? docs/assistant-fusion/" (exit 0)
+git rev-parse HEAD: 75b1f48da7688ac4e43860bb83fff56576eb6a25 (exit 0)
+node --version: v24.14.1 (exit 0)
+npm.cmd --version: 11.11.0 (exit 0)
+git --version: 2.56.0.windows.4 (exit 0)
+node_modules 初始不存在 → npm.cmd ci 于后台执行，exit=0（日志 %TEMP%\pi-75b-ci.out/.err）
+HEAD 与设计基线一致（Pi 75b1f48），无需重置；docs/assistant-fusion/ 为未跟踪交接资料，保留不动。

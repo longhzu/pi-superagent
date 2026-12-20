@@ -23,7 +23,7 @@
 //   PI_SUPERAGENT_PANEL_URL            http://127.0.0.1:<panel port>
 //   PI_SUPERAGENT_BOOTSTRAP_FILE       <fixture>/var/control/panel/bootstrap.secret
 //   PI_SUPERAGENT_UPSTREAM_URL         full .../v1/chat/completions URL
-//   PI_SUPERAGENT_ACCEPTANCE_AUTH_FILE JSON {"upstream":{"type":"api_key","key":"..."}}
+//   PI_SUPERAGENT_ACCEPTANCE_AUTH_FILE JSON {"caopi":{"type":"api_key","key":"..."}}
 //
 // Optional:
 //   PI_SUPERAGENT_MODEL                        default deepseek-v4.1-flash
@@ -112,10 +112,10 @@ function loadEnvironment() {
   if (!existsSync(authFile)) throw new Error(`Acceptance auth file is missing: ${authFile}`);
   let auth;
   try { auth = JSON.parse(readFileSync(authFile, "utf8")); } catch { throw new Error("Acceptance auth file is not valid JSON."); }
-  if (auth?.upstream?.type !== "api_key" || typeof auth?.upstream?.key !== "string" || !auth.upstream.key) {
-    throw new Error("Acceptance auth file must hold {upstream:{type:'api_key',key}}.");
+  if (auth?.caopi?.type !== "api_key" || typeof auth?.caopi?.key !== "string" || !auth.caopi.key) {
+    throw new Error("Acceptance auth file must hold {caopi:{type:'api_key',key}}.");
   }
-  secrets.apiKey = auth.upstream.key;
+  secrets.apiKey = auth.caopi.key;
 
   const hindsightUrl = env.PI_SUPERAGENT_HINDSIGHT_URL?.trim() ?? "";
   if (hindsightUrl && !/^https?:\/\//.test(hindsightUrl)) throw new Error("PI_SUPERAGENT_HINDSIGHT_URL must be an absolute http(s) URL.");

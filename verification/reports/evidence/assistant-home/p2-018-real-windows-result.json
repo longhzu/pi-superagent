@@ -1,0 +1,121 @@
+{
+  "generatedAt": "2026-12-20T14:02:20.747Z",
+  "platform": "win32",
+  "summary": {
+    "passed": 21,
+    "failed": 0,
+    "notRun": 1
+  },
+  "results": [
+    {
+      "name": "arca-cli-version",
+      "verdict": "PASS",
+      "detail": "version=1.4.215"
+    },
+    {
+      "name": "arca-cli-command-surface",
+      "verdict": "PASS",
+      "detail": "schema=1 declared=440 actual=440 unique=440 missing=none"
+    },
+    {
+      "name": "arca-source-line-note-cli-boundary",
+      "verdict": "PASS",
+      "detail": "source-line-note-cli=0; tab annotations=browser tabs; docs/jira/linear comment=document or issue comments"
+    },
+    {
+      "name": "arca-desktop-window",
+      "verdict": "PASS",
+      "detail": "running=true window=available runtime=ready version=1.4.215"
+    },
+    {
+      "name": "arca-real-candidate",
+      "verdict": "PASS",
+      "detail": "head=d1bb6bf5719c tree=5f5bcea95a7d lines=2"
+    },
+    {
+      "name": "arca-real-worktree-note",
+      "verdict": "PASS",
+      "detail": "selector=identity:wt2:local:6f14359e-a7a0-43c7-81d4-bd19af7e2b13 file=src/b.txt line=2 persisted=true"
+    },
+    {
+      "name": "arca-browser-tab-annotations-boundary",
+      "verdict": "PASS",
+      "detail": "exit=1 code=browser_no_tab semantics=browser-tab-only"
+    },
+    {
+      "name": "arca-file-diff",
+      "verdict": "PASS",
+      "detail": "ok=true opened=true file=src/b.txt"
+    },
+    {
+      "name": "arca-file-open-line",
+      "verdict": "PASS",
+      "detail": "ok=true opened=true line=2 focus=true"
+    },
+    {
+      "name": "arca-copied-note-parse",
+      "verdict": "PASS",
+      "detail": "notes=1 file=src/b.txt line=2 sha256=91dfa6cba03a stableId=arca-clipboard-fbae4b79ac21"
+    },
+    {
+      "name": "arca-real-note-import",
+      "verdict": "PASS",
+      "detail": "first=ok replayDuplicate=true rows=1"
+    },
+    {
+      "name": "review-copy",
+      "verdict": "PASS",
+      "detail": "ok=true commit=true"
+    },
+    {
+      "name": "committed-diff",
+      "verdict": "PASS",
+      "detail": "files=1 independent=1"
+    },
+    {
+      "name": "uncommitted-diff",
+      "verdict": "PASS",
+      "detail": "files=src/a.txt,src/c.txt"
+    },
+    {
+      "name": "annotation-import",
+      "verdict": "PASS",
+      "detail": "ok=true"
+    },
+    {
+      "name": "feedback-one-input",
+      "verdict": "PASS",
+      "detail": "before=1 after=2 ok=true reason=null replayDuplicate=true replayReason=null"
+    },
+    {
+      "name": "annotation-expire",
+      "verdict": "PASS",
+      "detail": "old=stale next=current state=stale relocated=2 staleSubmit=review_session_stale"
+    },
+    {
+      "name": "offline-degradation",
+      "verdict": "PASS",
+      "detail": "state=offline"
+    },
+    {
+      "name": "manual-open-fallback",
+      "verdict": "PASS",
+      "detail": "steps=4"
+    },
+    {
+      "name": "revocation-falls-back-to-pi",
+      "verdict": "PASS",
+      "detail": "before=true revoked=true replay=revoked manualSteps=4"
+    },
+    {
+      "name": "arca-done-not-delivered",
+      "verdict": "PASS",
+      "detail": "before=DRAFT after=DRAFT"
+    },
+    {
+      "name": "linux-platform",
+      "verdict": "NOT_RUN",
+      "detail": "current host is not Linux; no WSL/Docker/VM distribution and CI requires a forbidden push"
+    }
+  ]
+}

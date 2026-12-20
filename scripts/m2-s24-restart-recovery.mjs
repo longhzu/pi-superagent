@@ -375,7 +375,7 @@ function projectConfig(sourcePath, verifyScriptPath) {
     activeMinutes: 30,
     repairRounds: 3,
     tokenLimit: 200_000,
-    model: { provider: "upstream", name: acceptanceModel },
+    model: { provider: "caopi", name: acceptanceModel },
   };
 }
 
@@ -383,7 +383,7 @@ function createWorkerAgentConfig(config, brokerPortNumber) {
   const agentDirectory = path.join(config.workerHome, "agent");
   mkdirSync(agentDirectory, { recursive: true });
   const models = JSON.parse(readFileSync(path.join(productRoot, "deployment", "worker-models.json"), "utf8"));
-  models.providers.upstream.baseUrl = `http://127.0.0.1:${brokerPortNumber}/v1`;
+  models.providers.caopi.baseUrl = `http://127.0.0.1:${brokerPortNumber}/v1`;
   writeFileSync(path.join(agentDirectory, "models.json"), `${JSON.stringify(models, null, 2)}\n`, { mode: 0o600 });
   const settings = readFileSync(path.join(productRoot, "deployment", "worker-settings.json"), "utf8");
   writeFileSync(path.join(agentDirectory, "settings.json"), settings, { mode: 0o600 });
@@ -557,7 +557,7 @@ async function main() {
   }
 
   if (!authFile || !existsSync(authFile)) {
-    throw new Error("PI_SUPERAGENT_AUTH_FILE must point to the real Administrator upstream credential for this real-upstream acceptance.");
+    throw new Error("PI_SUPERAGENT_AUTH_FILE must point to the real Administrator caopi credential for this real-upstream acceptance.");
   }
   for (const built of ["apps/server/dist/index.js", "apps/worker-agent/dist/agent-service.js"]) {
     if (!existsSync(path.join(productRoot, built))) throw new Error(`Built product file is missing: ${built}. Run npm run build.`);

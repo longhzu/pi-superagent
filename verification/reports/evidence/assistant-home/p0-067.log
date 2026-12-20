@@ -1,0 +1,4 @@
+fixture OK: {"items":125,"tickets":10,"events":21}
+(node:13804) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+fixture exit=0

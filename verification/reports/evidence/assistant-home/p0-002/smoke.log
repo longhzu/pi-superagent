@@ -1,0 +1,4 @@
+(node:1408) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: isolated Pi panel, health, auth, assistant reads, no upstream calls (baseline)
+exit=0

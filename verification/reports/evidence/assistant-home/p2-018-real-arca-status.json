@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "app": {
+    "running": true,
+    "pid": 148276,
+    "desktopWindowStatus": "available"
+  },
+  "runtime": {
+    "state": "ready",
+    "reachable": true,
+    "connectionState": "connected",
+    "runtimeId": "86a6aacd-f018-482a-926e-c7453d1a6018",
+    "appVersion": "1.4.215"
+  },
+  "graph": {
+    "state": "ready"
+  }
+}

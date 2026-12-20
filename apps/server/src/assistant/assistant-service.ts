@@ -12,6 +12,10 @@ import { extractJson, requestModelTextWithFinish } from "../router/model-client.
 import { TERMINAL_TICKET_STATES, type Store } from "../store/store.js";
 import { LocalPanelSource } from "../source/local-panel-source.js";
 import type { SharedMemoryLike } from "../memory/shared-memory.js";
+import { classifyProgressIntent } from "./progress-intent.js";
+import { classifyGoal } from "./goal-ambiguity.js";
+import { resolveWorkItemScope } from "./work-item-scope.js";
+import { WorkItemQueryService } from "./work-item-query.js";
 
 export const ASSISTANT_CATEGORY = "assistant";
 export const MAX_OUTPUT_TOKENS = 2048;
@@ -209,6 +213,8 @@ interface Turn {
   readonly key: string | null;
   readonly digest: string;
   readonly userSequence: number;
+  /** P0-014: the persisted user message ID, used as the work-item origin key. */
+  readonly userMessageId: string;
 }
 interface PendingFollowUp {
   readonly ticketId: string;
@@ -288,7 +294,7 @@ export class AssistantService {
     const messages = this.store.listAssistantMessages(session.id, input.actor);
     const existing = messages.find((message) => message.role === "assistant" && message.contextDigest === digest);
     if (key !== null && existing) return { user, reply: existing, replayed: true };
-    const turn: Turn = { session, actor: input.actor, content, key, digest: digest, userSequence: user.sequence };
+    const turn: Turn = { session, actor: input.actor, content, key, digest: digest, userSequence: user.sequence, userMessageId: user.id };
     const reply = await this.answer(turn);
     const stored = this.store.appendAssistantMessage({
       sessionId: session.id, actor: input.actor, role: "assistant", kind: reply.kind, content: reply.content,
@@ -302,12 +308,175 @@ export class AssistantService {
       if (turn.content.startsWith("/")) return this.command(turn);
       const pending = this.pendingFollowUp(turn.session.id, turn.actor, turn.userSequence);
       if (pending !== null && isConfirmation(turn.content)) return this.sendFollowUp(turn, pending);
+      // P1-004: a reply to an open goal-draft question is a clarification answer, not free chat.
+      // Only an explicit answer bound to this session's pending question continues the plan;
+      // a bare "好/随便" does not choose a business meaning and re-asks instead.
+      const draft = this.store.getOpenGoalDraftForSession(turn.session.id, turn.actor);
+      if (draft !== null) return this.answerClarification(turn, draft);
+      // P0-049/050: a clear progress or history question is answered by the same read-only
+      // query service the home uses, with zero model calls. Anything unclear falls through
+      // to normal chat; execution parts are never performed here without confirmation.
+      const intent = classifyProgressIntent(turn.content);
+      if (intent.kind !== "notProgress") {
+        const reply = this.progressQuery(turn, intent);
+        if (reply !== null) return reply;
+      }
       return await this.converse(turn);
     } catch (error) {
       if (error instanceof AssistantTruncatedError) return { kind: "error", content: TEXT.truncated, usage: null };
       if (isBudgetRefusal(error)) return { kind: "error", content: TEXT.budgetExhausted, usage: null };
       return { kind: "error", content: TEXT.failed, usage: null };
     }
+  }
+
+  /**
+   * P1-004: answer the pending clarification. A refusal closes the draft with zero dispatch; an
+   * explicit answer resolves the draft and runs the normal plan path for the clarified goal, which
+   * yields only a plan awaiting approval (no Ticket auto-approved). A bare acknowledgement keeps
+   * the draft open and re-asks the same question.
+   */
+  private async answerClarification(turn: Turn, draft: { id: string; projectId: string | null; originalRequest: string; question: string }): Promise<Reply> {
+    const content = turn.content.trim();
+    // A refusal or cancel closes the draft; nothing is dispatched.
+    if (/^(不|不用|取消|算了|不做了|放弃)/.test(content)) {
+      this.store.resolveGoalDraft(draft.id, "CANCELLED", turn.actor);
+      return { kind: "text", content: "已取消这个待澄清的目标。", usage: null };
+    }
+    // A bare acknowledgement does not choose a business meaning; re-ask the same question.
+    if (/^(好|好的|行|嗯|哦|随便|都行|你看着|随意|OK|ok)[。！!！.]*$/.test(content)) {
+      return { kind: "text", content: draft.question, usage: null };
+    }
+    // An explicit answer: resolve the draft and run the plan path for the clarified goal.
+    this.store.resolveGoalDraft(draft.id, "ANSWERED", turn.actor);
+    const projectId = draft.projectId ?? (turn.session.projectId ?? "");
+    const clarifiedGoal = `${draft.originalRequest.replace(/^\/plan\s+\S+\s*/, "")} 补充说明：${content}`;
+    return this.runPlanForGoal(turn, projectId, clarifiedGoal);
+  }
+
+  /** Shared /plan execution after projectId and goal are known: one model call, strict validation, store. */
+  private async runPlanForGoal(turn: Turn, projectId: string, goal: string): Promise<Reply> {
+    if (!projectId) return { kind: "error", content: TEXT.nameProject, usage: null };
+    if (!this.isRegistered(projectId)) return { kind: "error", content: TEXT.projectNotRegistered + projectId, usage: null };
+    if (goal.length < 8 || goal.length > MAX_REQUEST_CHARACTERS) return { kind: "error", content: TEXT.badGoal, usage: null };
+    const semantic = await this.semanticTextFor(projectId, turn.actor, goal);
+    const outcome = await this.callModel(PLAN_SYSTEM_PROMPT, this.planContext(turn, projectId, goal, semantic), PLAN_MAX_OUTPUT_TOKENS);
+    if (!outcome.ok) return { kind: "error", content: outcome.budget ? TEXT.budgetExhausted : TEXT.failed, usage: null };
+    let parsed: PlanOutput;
+    try { parsed = planSchema.parse(extractJson(outcome.text)); }
+    catch { return { kind: "error", content: TEXT.planInvalid, usage: outcome.usage }; }
+    let created: ReturnType<Store["createAssistantPlan"]>;
+    try {
+      created = this.store.createAssistantPlan({
+        sessionId: turn.session.id, projectId, actor: turn.actor,
+        title: parsed.title, summary: parsed.summary,
+        steps: parsed.steps.map((step) => ({
+          stepKey: step.key, title: step.title, instruction: step.instruction, purpose: step.purpose, dependsOn: step.dependsOn,
+        })),
+        sourceMessageId: turn.userMessageId,
+        originalRequest: turn.content,
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "";
+      return { kind: "error", content: `${TEXT.planInvalid}${reason ? `（${clip(reason, 200)}）` : ""}`, usage: outcome.usage };
+    }
+    if (this.sharedMemory) {
+      try {
+        await this.sharedMemory.retain({
+          projectId, role: "assistant", dataCategory: "task",
+          summary: `助理计划 ${created.plan.id}（${created.plan.title}）：${created.plan.summary} 步骤：`
+            + created.steps.map((step) => `${step.seq}.${step.title}`).join("; "),
+          sourceRefId: created.plan.id,
+        });
+      } catch { /* shared memory is optional */ }
+    }
+    this.notifyOrchestrator?.();
+    return { kind: "text", content: this.planReplyText(created.plan.id, created.plan.title, created.steps), usage: outcome.usage };
+  }
+
+  /** P0-049/050: deterministic, zero-model answers from the shared query service. */
+  private progressQuery(turn: Turn, intent: ReturnType<typeof classifyProgressIntent>): Reply | null {
+    try {
+      const query = this.workItemQuery();
+      const scope = resolveWorkItemScope({
+        actor: turn.actor,
+        store: this.store,
+        registeredProjectIds: this.projects.map((project) => project.id),
+        ...(turn.session.scope === "project" && turn.session.projectId
+          ? { projectId: turn.session.projectId }
+          : {}),
+        ...(turn.session.scope === "project" ? { sessionId: turn.session.id } : {}),
+      });
+      const mixedNote = intent.mixedExecution
+        ? "（还包含执行请求，尚未执行；需要时请单独确认。）\n" : "";
+
+      if (intent.kind === "needsTarget") {
+        // No clear target: with exactly one candidate answer about it; with several, offer
+        // titled choices and never auto-select the first one.
+        const page = query.queryWorkItems(scope, { metric: "current", period: "today", limit: 10 });
+        if (page.items.length === 0) {
+          return { kind: "text", content: `${mixedNote}还没有任务。`, usage: null };
+        }
+        if (page.items.length === 1) {
+          const item = page.items[0]!;
+          const detail = query.getWorkItemDetail(scope, item.id);
+          const progressLine = detail && detail.item.done !== null && detail.item.total !== null
+            ? ` 已验收 ${detail.item.done}/${detail.item.total} 步` : "";
+          return {
+            kind: "text",
+            content: `${mixedNote}「${item.title}」${detail?.item.phase ? `（${detail.item.phase}）` : ""}${progressLine}${detail?.item.currentAction ? `\n${detail.item.currentAction}` : ""}`,
+            usage: null,
+          };
+        }
+        const choices = page.items.map((item, index) => `${index + 1}. ${item.title}`).join("\n");
+        return { kind: "text", content: `${mixedNote}你想问哪一件？\n${choices}`, usage: null };
+      }
+
+      if (intent.kind === "itemHistory") {
+        const target = intent.target;
+        if (!target) {
+          return { kind: "text", content: `${mixedNote}请指明要查历史的目标。`, usage: null };
+        }
+        const page = query.queryWorkItems(scope, { role: "project", metric: "created", period: "month", q: target, limit: 10 });
+        if (page.items.length === 0) {
+          return { kind: "text", content: `${mixedNote}没有找到与「${target}」匹配的目标。`, usage: null };
+        }
+        if (page.items.length > 1) {
+          const choices = page.items.map((item, index) => `${index + 1}. ${item.title}`).join("\n");
+          return { kind: "text", content: `${mixedNote}有多个候选，你要问哪一件？\n${choices}`, usage: null };
+        }
+        const item = page.items[0]!;
+        const detail = query.getWorkItemDetail(scope, item.id);
+        const facts = detail
+          ? detail.activities.slice(-10).map((activity) => `- ${activity.at} ${activity.kind}${activity.actor ? `（${activity.actor}）` : ""}`).join("\n")
+          : "（暂无可核实事实）";
+        return { kind: "text", content: `${mixedNote}「${item.title}」的历史：\n${facts}`, usage: null };
+      }
+
+      // progress / today / lastWeek: numbers come from the same snapshot the home uses.
+      const period = intent.kind === "lastWeek" ? "lastWeek" : intent.period === "week" || intent.period === "month" ? intent.period : "today";
+      const counts = query.counts(scope, period);
+      const label = period === "today" ? "今天" : period === "week" ? "本周" : period === "lastWeek" ? "上周" : "本月";
+      const lines = [
+        `${mixedNote}${label}：新交代 ${counts.created} 件 · 已验收 ${counts.accepted} 件 · 参与 ${counts.participated} 件`,
+        `当前：处理中 ${counts.active} 件 · 等你决定 ${counts.needsYou} 件 · 受阻 ${counts.blocked} 件 · 待开始 ${counts.queued} 件`,
+      ];
+      if (intent.kind === "progress") {
+        const home = query.getHome(scope, { period: "today" });
+        if (home.focus) {
+          lines.push(`当前焦点：「${home.focus.title}」${home.focus.phase ? `（${home.focus.phase}）` : ""}${home.focus.done !== null && home.focus.total !== null ? ` 已验收 ${home.focus.done}/${home.focus.total} 步` : ""}`);
+        }
+      }
+      return { kind: "text", content: lines.join("\n"), usage: null };
+    } catch {
+      // Conservative fallback: unclear classification stays normal chat, never a wrong query.
+      return null;
+    }
+  }
+
+  private workItemQueryInstance: WorkItemQueryService | null = null;
+  private workItemQuery(): WorkItemQueryService {
+    this.workItemQueryInstance ??= new WorkItemQueryService(this.store);
+    return this.workItemQueryInstance;
   }
 
   private async command(turn: Turn): Promise<Reply> {
@@ -381,37 +550,19 @@ export class AssistantService {
     if (turn.session.projectId !== null && projectId !== turn.session.projectId) return { kind: "error", content: TEXT.otherProject, usage: null };
     if (!this.isRegistered(projectId)) return { kind: "error", content: TEXT.projectNotRegistered + projectId, usage: null };
     if (goal.length < 8 || goal.length > MAX_REQUEST_CHARACTERS) return { kind: "error", content: TEXT.badGoal, usage: null };
-    const semantic = await this.semanticTextFor(projectId, turn.actor, goal);
-    const outcome = await this.callModel(PLAN_SYSTEM_PROMPT, this.planContext(turn, projectId, goal, semantic), PLAN_MAX_OUTPUT_TOKENS);
-    if (!outcome.ok) return { kind: "error", content: outcome.budget ? TEXT.budgetExhausted : TEXT.failed, usage: null };
-    let parsed: PlanOutput;
-    try { parsed = planSchema.parse(extractJson(outcome.text)); }
-    catch { return { kind: "error", content: TEXT.planInvalid, usage: outcome.usage }; }
-    let created: ReturnType<Store["createAssistantPlan"]>;
-    try {
-      created = this.store.createAssistantPlan({
-        sessionId: turn.session.id, projectId, actor: turn.actor,
-        title: parsed.title, summary: parsed.summary,
-        steps: parsed.steps.map((step) => ({
-          stepKey: step.key, title: step.title, instruction: step.instruction, purpose: step.purpose, dependsOn: step.dependsOn,
-        })),
+    // P1-002/P1-003: an ambiguous or unsafe goal is intercepted before any plan, step, Ticket, budget
+    // reservation or dispatch. It is persisted as a recoverable draft with one unresolved clarification
+    // action; the user's own words are preserved for the answer. A repeated question reuses the open
+    // draft. No model call guesses a default.
+    const ambiguity = classifyGoal({ goal, projectId });
+    if (ambiguity.result !== "clear") {
+      const question = ambiguity.question ?? TEXT.badGoal;
+      this.store.createGoalDraft({
+        sessionId: turn.session.id, projectId, actor: turn.actor, originalRequest: turn.content, question,
       });
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "";
-      return { kind: "error", content: `${TEXT.planInvalid}${reason ? `（${clip(reason, 200)}）` : ""}`, usage: outcome.usage };
+      return { kind: "text", content: question, usage: null };
     }
-    if (this.sharedMemory) {
-      try {
-        await this.sharedMemory.retain({
-          projectId, role: "assistant", dataCategory: "task",
-          summary: `助理计划 ${created.plan.id}（${created.plan.title}）：${created.plan.summary} 步骤：`
-            + created.steps.map((step) => `${step.seq}.${step.title}`).join("; "),
-          sourceRefId: created.plan.id,
-        });
-      } catch { /* shared memory is optional */ }
-    }
-    this.notifyOrchestrator?.();
-    return { kind: "text", content: this.planReplyText(created.plan.id, created.plan.title, created.steps), usage: outcome.usage };
+    return this.runPlanForGoal(turn, projectId, goal);
   }
 
   private planContext(turn: Turn, projectId: string, goal: string, semantic: string): string {

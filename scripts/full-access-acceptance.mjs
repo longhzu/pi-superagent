@@ -267,7 +267,7 @@ async function realRun(env, projectId) {
     });
     await runCheck("ENV", "upstream-model", "Panel reports the approved model", async () => {
       const settings = (await client.request("GET", "/api/settings")).body;
-      if (settings?.model?.provider !== "upstream" || settings.model.name !== "deepseek-v4.1-flash") throw new Error(`Unexpected model ${JSON.stringify(settings?.model)}`);
+      if (settings?.model?.provider !== "caopi" || settings.model.name !== "deepseek-v4.1-flash") throw new Error(`Unexpected model ${JSON.stringify(settings?.model)}`);
       return `model=${settings.model.provider}/${settings.model.name}`;
     });
 

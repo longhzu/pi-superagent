@@ -170,7 +170,7 @@ async function main() {
           activeMinutes: 30, repairRounds: 5,
           tokenLimit: BUDGET_POLICY.tokenLimit, roleReservations: { ...BUDGET_POLICY.roleReservations },
         },
-        model: { provider: "upstream", name: model },
+        model: { provider: "caopi", name: model },
         remoteWrite: false, productionAccess: false,
       };
       const mandate = createMandate({

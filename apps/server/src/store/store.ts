@@ -92,7 +92,234 @@ import type {
   TicketSummary,
   UsageRecord,
 } from "@superagent/contracts";
-import { canonicalJson, sha256, SOURCE_KINDS, SOURCE_MODES } from "@superagent/contracts";
+import { canonicalJson, sha256, SOURCE_KINDS, SOURCE_MODES, WORK_ITEM_ORIGIN_KINDS } from "@superagent/contracts";
+
+/** P0-013: raw work-item ledger records (storage shape, not the transport DTO). */
+export interface WorkItemRecord {
+  id: string;
+  projectId: string;
+  ownerActor: string | null;
+  originKind: string;
+  originKey: string;
+  title: string;
+  originalRequest: string | null;
+  sourceMessageId: string | null;
+  createdAt: string;
+}
+
+export interface WorkItemRevisionRecord {
+  itemId: string;
+  revision: number;
+  planId: string | null;
+  goal: string;
+  acceptance: string[];
+  createdAt: string;
+  changeReason: string | null;
+}
+
+/** P1-003: a recoverable ambiguous-goal draft (storage shape, not the transport DTO). */
+export interface GoalDraftRecord {
+  id: string;
+  sessionId: string;
+  projectId: string | null;
+  actor: string;
+  originalRequest: string;
+  question: string;
+  status: "OPEN" | "ANSWERED" | "CANCELLED";
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface GoalDraftRow {
+  id: string;
+  session_id: string;
+  project_id: string | null;
+  actor: string;
+  original_request: string;
+  question: string;
+  status: "OPEN" | "ANSWERED" | "CANCELLED";
+  created_at: string;
+  updated_at: string;
+}
+
+function rowToGoalDraft(row: GoalDraftRow): GoalDraftRecord {
+  return {
+    id: row.id, sessionId: row.session_id, projectId: row.project_id, actor: row.actor,
+    originalRequest: row.original_request, question: row.question, status: row.status,
+    createdAt: row.created_at, updatedAt: row.updated_at,
+  };
+}
+
+/** P1-007: the persisted stop confirmation binding (storage shape, not the transport DTO). */
+export interface StopConfirmationRecord {
+  id: string;
+  itemId: string;
+  revision: number;
+  mode: "stopFurtherDispatch" | "stopIncludingInFlight";
+  ticketIds: string[];
+  confirmToken: string;
+  actor: string;
+  createdAt: string;
+}
+
+interface StopConfirmationRow {
+  id: string;
+  item_id: string;
+  revision: number;
+  mode: "stopFurtherDispatch" | "stopIncludingInFlight";
+  ticket_ids_json: string;
+  confirm_token: string;
+  actor: string;
+  created_at: string;
+}
+
+function rowToStopConfirmation(row: StopConfirmationRow): StopConfirmationRecord {
+  return {
+    id: row.id, itemId: row.item_id, revision: row.revision, mode: row.mode,
+    ticketIds: JSON.parse(row.ticket_ids_json) as string[],
+    confirmToken: row.confirm_token, actor: row.actor, createdAt: row.created_at,
+  };
+}
+
+/** P1-013: the frozen candidate set at the start of an overall acceptance (storage shape). */
+export interface OverallAcceptanceFreezeRecord {
+  id: string;
+  itemId: string;
+  revision: number;
+  candidateJson: string;
+  frozenAt: string;
+}
+
+interface OverallAcceptanceFreezeRow {
+  id: string;
+  item_id: string;
+  revision: number;
+  candidate_json: string;
+  frozen_at: string;
+}
+
+function rowToFreeze(row: OverallAcceptanceFreezeRow): OverallAcceptanceFreezeRecord {
+  return { id: row.id, itemId: row.item_id, revision: row.revision, candidateJson: row.candidate_json, frozenAt: row.frozen_at };
+}
+
+/** P2-003: one review session per ticket candidate commit (storage shape, not the transport DTO). */
+export interface ReviewSessionRecord {
+  id: string;
+  itemId: string;
+  ticketId: string;
+  projectId: string;
+  actor: string;
+  hostId: string;
+  workspaceId: string;
+  baseCommit: string;
+  /** The current commit (for an uncommitted candidate) or frozen final commit. */
+  finalHead: string;
+  finalTree: string | null;
+  /**
+   * Storage identity of the exact review candidate. It equals finalHead for committed candidates
+   * and the persisted workspaceFingerprint for uncommitted candidates.
+   */
+  candidateKey: string;
+  candidateKind: "committed" | "uncommitted";
+  baseTree: string | null;
+  workspaceFingerprint: string | null;
+  files: string[];
+  descriptionVersion: number;
+  status: "current" | "stale" | "closed";
+  createdAt: string;
+}
+
+interface ReviewSessionRow {
+  id: string;
+  item_id: string;
+  ticket_id: string;
+  project_id: string;
+  actor: string;
+  host_id: string;
+  workspace_id: string;
+  base_commit: string;
+  final_head: string;
+  head_commit: string | null;
+  final_tree: string | null;
+  candidate_kind: "committed" | "uncommitted";
+  base_tree: string | null;
+  workspace_fingerprint: string | null;
+  files_json: string | null;
+  description_version: number;
+  status: "current" | "stale" | "closed";
+  created_at: string;
+}
+
+function isSafeReviewFile(file: string): boolean {
+  return Boolean(file)
+    && file.length <= 500
+    && !file.includes("\0")
+    && !file.includes("\\")
+    && !file.startsWith("/")
+    && !/^[a-zA-Z]:/.test(file)
+    && !file.split("/").some((part) => !part || part === "." || part === "..");
+}
+
+function rowToReviewSession(row: ReviewSessionRow): ReviewSessionRecord {
+  let files: string[] = [];
+  if (row.files_json) {
+    try {
+      const parsed = JSON.parse(row.files_json);
+      if (Array.isArray(parsed)) files = parsed.filter((value): value is string => typeof value === "string");
+    } catch {
+      files = [];
+    }
+  }
+  return {
+    id: row.id, itemId: row.item_id, ticketId: row.ticket_id, projectId: row.project_id, actor: row.actor,
+    hostId: row.host_id, workspaceId: row.workspace_id, baseCommit: row.base_commit,
+    finalTree: row.final_tree, candidateKind: row.candidate_kind, descriptionVersion: Number(row.description_version),
+    status: row.status, createdAt: row.created_at,
+    finalHead: row.head_commit ?? row.final_head,
+    candidateKey: row.final_head,
+    baseTree: row.base_tree, workspaceFingerprint: row.workspace_fingerprint, files,
+  };
+}
+
+/** P2-010: a feedback draft held for the user's confirmation (storage shape, not the transport DTO). */
+export interface FeedbackDraftEntry {
+  noteId: string;
+  version: number;
+  body: string;
+  source: string;
+  included: boolean;
+  staleReason: string | null;
+}
+
+export interface FeedbackDraftRecord {
+  id: string;
+  itemId: string;
+  projectId: string;
+  actor: string;
+  candidate: string;
+  entries: FeedbackDraftEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface FeedbackDraftRow {
+  id: string;
+  item_id: string;
+  project_id: string;
+  actor: string;
+  candidate: string;
+  entries_json: string;
+  created_at: string;
+  updated_at: string;
+}
+
+function rowToFeedbackDraft(row: FeedbackDraftRow): FeedbackDraftRecord {
+  return {
+    id: row.id, itemId: row.item_id, projectId: row.project_id, actor: row.actor, candidate: row.candidate,
+    entries: JSON.parse(row.entries_json) as FeedbackDraftEntry[],
+    createdAt: row.created_at, updatedAt: row.updated_at,
+  };
+}
 import { MIGRATIONS } from "./schema.js";
 import { BUDGET_POLICY, describeTokenRefusal, reserveTokenDecision, settleTokenDecision, type BudgetRole } from "../domain/policy.js";
 
@@ -272,6 +499,9 @@ function normalizeCapabilities(input: AgentCapability[]): AgentCapability[] {
 export class Store {
   readonly db: DatabaseSync;
   private transactionDepth = 0;
+  private readOnlyDepth = 0;
+  /** True while a read-only snapshot callback is running; write transactions refuse inside it. */
+  get inReadSnapshot(): boolean { return this.readOnlyDepth > 0; }
   constructor(path: string) {
     mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
@@ -283,7 +513,8 @@ export class Store {
       throw error;
     }
   }
-  close(): void { this.db.close(); }
+  private closed = false;
+  close(): void { if (this.closed) return; this.closed = true; this.db.close(); }
   private migrate(): void {
     this.db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);");
     const applied = this.db.prepare("SELECT version FROM schema_migrations").all() as unknown as Array<{ version: number }>;
@@ -297,6 +528,9 @@ export class Store {
     }
   }
   transaction<T>(fn: () => T): T {
+    if (this.readOnlyDepth > 0 && this.transactionDepth === 0) {
+      throw new Error("A write transaction cannot start inside a read-only snapshot.");
+    }
     if (this.transactionDepth > 0) {
       const savepoint = `superagent_sp_${this.transactionDepth}`;
       this.db.exec(`SAVEPOINT ${savepoint};`);
@@ -323,6 +557,30 @@ export class Store {
       throw error;
     } finally {
       this.transactionDepth -= 1;
+    }
+  }
+
+  /**
+   * P0-029: one consistent read-only snapshot for a query aggregate. Uses a deferred
+   * transaction (never BEGIN IMMEDIATE), so a slow read does not hold the write lock and
+   * unrelated writes keep flowing. The callback sees every table at the same asOf and
+   * business watermark; a write transaction started inside it is refused, and the
+   * connection stays usable after an error.
+   */
+  readSnapshot<T>(fn: () => T): T {
+    // Nested reads reuse the outer snapshot; a read inside a write transaction is already covered.
+    if (this.readOnlyDepth > 0 || this.transactionDepth > 0) return fn();
+    this.db.exec("BEGIN DEFERRED;");
+    this.readOnlyDepth += 1;
+    try {
+      const result = fn();
+      this.db.exec("COMMIT;");
+      return result;
+    } catch (error) {
+      try { this.db.exec("ROLLBACK;"); } catch { /* the connection must stay usable */ }
+      throw error;
+    } finally {
+      this.readOnlyDepth -= 1;
     }
   }
   receiveEvent(event: SourceEvent): TicketSummary {
@@ -353,7 +611,248 @@ export class Store {
         delivery_attempt, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 100, 'ASSIGNED', 0, ?, ?)`)
         .run(`IN-${event.id}`, ticketId, threadId, triggerId, `input:${dedupKey}`, event.requestText, now, now);
       this.appendEvent(ticketId, { type: "source_received", message: "Local Panel source event accepted." });
+      // P0-015: when the event carries trusted internal plan context, bind the new Ticket to the
+      // work item in the same transaction. The binding re-validates plan, step and project against
+      // the database; client metadata alone never decides ownership.
+      const metadata = event.metadata as Record<string, unknown> | undefined;
+      const planId = typeof metadata?.planId === "string" ? metadata.planId : null;
+      const stepId = typeof metadata?.stepId === "string" ? metadata.stepId : null;
+      if (planId && stepId) {
+        this.bindPlanStepTicket({ ticketId, planId, stepId, projectId: event.sourceInstanceId });
+      } else {
+        // P0-016: a direct creation (task page or assistant) registers one standalone work item
+        // in the same transaction. The actor is the server-confirmed session actor for local_panel
+        // events; external events reach the ledger through routeSourceEvent and cannot claim an
+        // owner here. Undecomposed standalone items get no invented steps.
+        const registered = this.registerWorkItem({
+          projectId: event.sourceInstanceId,
+          originKind: "source_event",
+          originKey: event.id,
+          title: event.requestText.slice(0, 200),
+          originalRequest: event.requestText,
+          ownerActor: event.actor.id,
+          goal: event.requestText.slice(0, 2000),
+          acceptance: [],
+        });
+        // P0-021: the standalone Ticket maps to its item so delivery and invalidation facts
+        // can reach the unified stream. role='standalone', no invented steps.
+        this.db.prepare(`INSERT INTO work_item_tickets(ticket_id, item_id, revision, step_id, role, attempt, created_at)
+          VALUES (?, ?, ?, NULL, 'standalone', 1, ?)`).run(ticketId, registered.item.id, registered.revision.revision, now);
+      }
       return this.getTask(ticketId);
+    });
+  }
+
+  /**
+   * P0-017: append one work-item event with a monotonic seq. The unique
+   * (source_kind, source_id, kind) key makes a replay of the same source write exactly once.
+   * The payload is structured facts only: no secrets, full logs or model reasoning.
+   */
+  appendWorkItemEvent(input: {
+    itemId: string; revision: number; kind: string; occurredAt?: string;
+    sourceKind: string; sourceId: string; actor?: string | null;
+    payload?: Record<string, unknown> | null;
+  }): { seq: number; duplicate: boolean } {
+    return this.transaction(() => {
+      const item = this.getWorkItem(input.itemId);
+      if (!item) throw new Error(`Work item not found: ${input.itemId}`);
+      if (!input.kind || input.kind.length > 100) throw new Error("Work-item event kind must be 1-100 characters.");
+      if (!input.sourceKind || !input.sourceId) throw new Error("Work-item event requires a source kind and id.");
+      const payloadJson = input.payload === undefined || input.payload === null ? null : JSON.stringify(input.payload);
+      if (payloadJson !== null && payloadJson.length > 4000) throw new Error("Work-item event payload must be at most 4000 characters.");
+      const now = input.occurredAt ?? new Date().toISOString();
+      const existing = this.db.prepare(
+        "SELECT seq FROM work_item_events WHERE source_kind=? AND source_id=? AND kind=?",
+      ).get(input.sourceKind, input.sourceId, input.kind) as unknown as { seq: number } | undefined;
+      if (existing) return { seq: Number(existing.seq), duplicate: true };
+      const result = this.db.prepare(`INSERT INTO work_item_events(item_id, revision, actor, kind, occurred_at, source_kind, source_id, payload_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(input.itemId, input.revision, input.actor ?? null, input.kind, now, input.sourceKind, input.sourceId, payloadJson);
+      const seq = Number(result.lastInsertRowid);
+      // P1-018: the event insert and actionable panel-notification enqueue are one atomic unit.
+      // Nested calls become savepoints, so callers can compose this primitive in a larger write.
+      this.enqueueNotificationForWorkItemFact(item, input, seq);
+      return { seq, duplicate: false };
+    });
+  }
+
+  /** Work-item events in stable seq order, optionally scoped to one item or actor. */
+  listWorkItemEvents(input: { itemId?: string; actor?: string; kind?: string; afterSeq?: number; limit?: number } = {}): Array<{
+    seq: number; itemId: string; revision: number; actor: string | null; kind: string;
+    occurredAt: string; sourceKind: string; sourceId: string; payload: Record<string, unknown> | null;
+  }> {
+    const clauses: string[] = [];
+    const args: SQLInputValue[] = [];
+    if (input.itemId) { clauses.push("item_id=?"); args.push(input.itemId); }
+    if (input.actor) { clauses.push("actor=?"); args.push(input.actor); }
+    if (input.kind) { clauses.push("kind=?"); args.push(input.kind); }
+    if (input.afterSeq !== undefined) { clauses.push("seq>? "); args.push(input.afterSeq); }
+    const where = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
+    const limit = Math.min(Math.max(input.limit ?? 100, 1), 500);
+    const rows = this.db.prepare(`SELECT * FROM work_item_events${where} ORDER BY seq LIMIT ${limit}`).all(...args) as unknown as Array<Record<string, unknown>>;
+    return rows.map((row) => ({
+      seq: Number(row.seq), itemId: String(row.item_id), revision: Number(row.revision),
+      actor: (row.actor as string | null) ?? null, kind: String(row.kind),
+      occurredAt: String(row.occurred_at), sourceKind: String(row.source_kind), sourceId: String(row.source_id),
+      payload: row.payload_json ? (JSON.parse(String(row.payload_json)) as Record<string, unknown>) : null,
+    }));
+  }
+
+  /**
+   * P0-022: the actor's read cursor for one scope ("global" or "project:<id>").
+   * Only an explicit "seen" raises it; GET paths never touch it.
+   */
+  getWorkItemReadCursor(actor: string, scopeKey: string): number {
+    const row = this.db.prepare("SELECT last_seen_seq FROM work_item_reads WHERE actor=? AND scope_key=?")
+      .get(actor, scopeKey) as unknown as { last_seen_seq: number } | undefined;
+    return row ? Number(row.last_seen_seq) : 0;
+  }
+
+  /**
+   * P0-022: raise the actor's cursor for one scope, at most to `maxAllowedSeq` (the snapshot's
+   * displayed upper bound) and never downwards. Returns the stored value after the call.
+   * An out-of-order or over-bound request leaves the cursor unchanged.
+   */
+  advanceWorkItemReadCursor(actor: string, scopeKey: string, seenSeq: number, maxAllowedSeq: number): number {
+    if (!actor.trim()) throw new Error("Read cursor requires an actor.");
+    if (!scopeKey.trim()) throw new Error("Read cursor requires a scope key.");
+    if (!Number.isInteger(seenSeq) || seenSeq < 0) throw new Error("Read cursor seenSeq must be a non-negative integer.");
+    if (!Number.isInteger(maxAllowedSeq) || maxAllowedSeq < 0) throw new Error("Read cursor upper bound must be a non-negative integer.");
+    return this.transaction(() => {
+      const target = Math.min(seenSeq, maxAllowedSeq);
+      this.db.prepare(`INSERT INTO work_item_reads(actor, scope_key, last_seen_seq) VALUES (?, ?, ?)
+        ON CONFLICT(actor, scope_key) DO UPDATE SET last_seen_seq=MAX(last_seen_seq, excluded.last_seen_seq)`)
+        .run(actor, scopeKey, target);
+      return this.getWorkItemReadCursor(actor, scopeKey);
+    });
+  }
+
+  /**
+   * P0-021: record one authoritative delivery fact (valid delivery or invalidation) for the
+   * work item behind a Ticket, with safe references only (finalHead/finalTree). The stable
+   * source id makes a replay idempotent; queries read this instead of re-running checks.
+   */
+  recordDeliveryFact(input: {
+    ticketId: string; kind: "delivered" | "delivery_invalidated";
+    finalHead: string | null; finalTree: string | null; sourceId: string; occurredAt?: string;
+  }): boolean {
+    const mapping = this.db.prepare(
+      "SELECT item_id, revision FROM work_item_tickets WHERE ticket_id=?",
+    ).get(input.ticketId) as unknown as { item_id: string; revision: number } | undefined;
+    if (!mapping) return false;
+    this.appendWorkItemEvent({
+      itemId: String(mapping.item_id), revision: Number(mapping.revision), kind: input.kind,
+      actor: "system", sourceKind: "delivery", sourceId: input.sourceId,
+      ...(input.occurredAt !== undefined ? { occurredAt: input.occurredAt } : {}),
+      payload: { ticketId: input.ticketId, finalHead: input.finalHead, finalTree: input.finalTree },
+    });
+    return true;
+  }
+
+  /**
+   * P0-020: record one explicit participation by a real actor on the work item behind a Ticket.
+   * Only genuine decisions count: the caller must have already persisted the underlying approval,
+   * answer or input in the same transaction. Unmapped Tickets have no item and record nothing.
+   * The stable source id makes a replay idempotent.
+   */
+  recordParticipation(input: { ticketId: string; actor: string; kind: string; sourceId: string; payload?: Record<string, unknown> | null }): boolean {
+    const mapping = this.db.prepare(
+      "SELECT item_id, revision FROM work_item_tickets WHERE ticket_id=?",
+    ).get(input.ticketId) as unknown as { item_id: string; revision: number } | undefined;
+    if (!mapping) return false;
+    this.appendWorkItemEvent({
+      itemId: String(mapping.item_id), revision: Number(mapping.revision), kind: input.kind,
+      actor: input.actor, sourceKind: "decision", sourceId: input.sourceId, payload: input.payload ?? null,
+    });
+    return true;
+  }
+
+  /**
+   * P0-015: idempotently bind a dispatched plan-step Ticket to its work item revision and step.
+   * The plan, the step and the project are re-validated from the database. A replay of the same
+   * event finds the existing mapping and does nothing; a forged or mismatched context throws.
+   */
+  bindPlanStepTicket(input: { ticketId: string; planId: string; stepId: string; projectId: string }): void {
+    const plan = this.db.prepare("SELECT id, project_id FROM assistant_plans WHERE id=?").get(input.planId) as unknown as { id: string; project_id: string } | undefined;
+    if (!plan) throw new Error(`Assistant plan not found: ${input.planId}`);
+    if (plan.project_id !== input.projectId) throw new Error(`Plan ${input.planId} belongs to project ${plan.project_id}, not ${input.projectId}.`);
+    const step = this.db.prepare("SELECT id, plan_id, status FROM assistant_plan_steps WHERE id=?").get(input.stepId) as unknown as { id: string; plan_id: string; status: string } | undefined;
+    if (!step || step.plan_id !== input.planId) throw new Error(`Plan step not found in plan: ${input.stepId}`);
+    const revision = this.db.prepare("SELECT item_id, revision FROM work_item_revisions WHERE plan_id=? ORDER BY revision DESC LIMIT 1").get(input.planId) as unknown as { item_id: string; revision: number } | undefined;
+    if (!revision) return; // legacy plan without a registered item: P0-024 isolates it, no guessing here.
+    const existing = this.db.prepare("SELECT ticket_id FROM work_item_tickets WHERE ticket_id=?").get(input.ticketId) as unknown as { ticket_id: string } | undefined;
+    if (existing) return; // replay: the mapping already exists.
+    const attempt = Number((this.db.prepare(
+      "SELECT COUNT(*) AS c FROM work_item_tickets WHERE item_id=? AND revision=? AND step_id=?",
+    ).get(revision.item_id, revision.revision, input.stepId) as { c: number }).c) + 1;
+    const now = new Date().toISOString();
+    this.db.prepare(`INSERT INTO work_item_tickets(ticket_id, item_id, revision, step_id, role, attempt, created_at)
+      VALUES (?, ?, ?, ?, 'step', ?, ?)`).run(input.ticketId, revision.item_id, revision.revision, input.stepId, attempt, now);
+    // P0-017/018: the binding fact goes through the unified event primitive; the source id names
+    // the exact step attempt, so a replay never duplicates it.
+    this.appendWorkItemEvent({
+      itemId: revision.item_id, revision: revision.revision, kind: "ticket_bound",
+      actor: "system", sourceKind: "plan_step", sourceId: `plan:${input.planId}:step:${input.stepId}:attempt:${attempt}`,
+      payload: { ticketId: input.ticketId, stepId: input.stepId, attempt, planId: input.planId },
+    });
+  }
+
+  /**
+   * P2-011: bind a review-feedback rework Ticket to the exact parent item/revision and step
+   * family. The parent mapping is the source of truth; callers cannot place a rework Ticket
+   * under another item. The new attempt is visible to overall acceptance and is never treated
+   * as an automatic DELIVERED result for the parent.
+   */
+  bindReworkTicket(input: {
+    parentTicketId: string;
+    reworkTicketId: string;
+    itemId: string;
+    revision: number;
+  }): {
+    ticketId: string; itemId: string; revision: number; stepId: string | null;
+    role: "standalone" | "step"; attempt: number; duplicate: boolean;
+  } {
+    return this.transaction(() => {
+      if (input.parentTicketId === input.reworkTicketId) throw new Error("A rework Ticket cannot link to itself.");
+      const parent = this.db.prepare(
+        "SELECT item_id, revision, step_id, role FROM work_item_tickets WHERE ticket_id=?",
+      ).get(input.parentTicketId) as {
+        item_id: string; revision: number; step_id: string | null; role: "standalone" | "step";
+      } | undefined;
+      if (!parent || String(parent.item_id) !== input.itemId || Number(parent.revision) !== input.revision) {
+        throw new Error("Parent Ticket is not mapped to the requested work item revision.");
+      }
+      const task = this.getTask(input.reworkTicketId);
+      const item = this.getWorkItem(input.itemId);
+      if (!item || task.projectId !== item.projectId) throw new Error("Rework Ticket belongs to another project.");
+      const existing = this.db.prepare(
+        "SELECT item_id, revision, step_id, role, attempt FROM work_item_tickets WHERE ticket_id=?",
+      ).get(input.reworkTicketId) as {
+        item_id: string; revision: number; step_id: string | null; role: "standalone" | "step"; attempt: number;
+      } | undefined;
+      if (existing) {
+        if (String(existing.item_id) !== input.itemId || Number(existing.revision) !== input.revision) {
+          throw new Error("Rework Ticket is already mapped to a different work item revision.");
+        }
+        return {
+          ticketId: input.reworkTicketId, itemId: input.itemId, revision: input.revision,
+          stepId: existing.step_id, role: existing.role, attempt: Number(existing.attempt), duplicate: true,
+        };
+      }
+      const stepId = parent.step_id === null ? null : String(parent.step_id);
+      const role = parent.role;
+      const attempt = Number((this.db.prepare(
+        `SELECT COUNT(*) AS c FROM work_item_tickets
+         WHERE item_id=? AND revision=? AND role=? AND ${stepId === null ? "step_id IS NULL" : "step_id=?"}`,
+      ).get(...(stepId === null ? [input.itemId, input.revision, role] : [input.itemId, input.revision, role, stepId])) as { c: number }).c) + 1;
+      this.db.prepare(
+        `INSERT INTO work_item_tickets(ticket_id, item_id, revision, step_id, role, attempt, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).run(input.reworkTicketId, input.itemId, input.revision, stepId, role, attempt, new Date().toISOString());
+      return {
+        ticketId: input.reworkTicketId, itemId: input.itemId, revision: input.revision,
+        stepId, role, attempt, duplicate: false,
+      };
     });
   }
   getSourceEvent(ticketId: string): SourceEvent {
@@ -378,6 +877,8 @@ export class Store {
     threadId?: string;
     parentTicketId?: string;
     proposal?: TaskProposal;
+    /** A local, already-confirmed review action may be recorded while external polling stays off. */
+    trustedLocalFeedback?: boolean;
   }): { ticket: TicketDetail; action: SourceActionRecord; created: boolean } {
     const requestText = input.requestText.trim();
     if (requestText.length < 1 || requestText.length > 12000) {
@@ -527,6 +1028,10 @@ export class Store {
         targetProjectId: input.projectId,
         targetThreadId: threadId,
         targetTicketId: ticketId,
+        ...(input.trustedLocalFeedback
+          && input.event.sourceKind === "local_panel"
+          && input.event.sourceInstanceId === "assistant-review"
+          ? { internalLocalAction: true } : {}),
       });
       this.appendEvent(ticketId, {
         type: parent ? "follow_up_created" : "source_received",
@@ -991,11 +1496,14 @@ export class Store {
     targetProjectId?: string | null;
     targetThreadId?: string | null;
     targetTicketId?: string | null;
+    internalLocalAction?: boolean;
   }): SourceActionRecord {
     return this.transaction(() => {
       const event = this.getSourceInboxEvent(input.sourceEventId);
       const runtime = this.getSourceRuntime(event.sourceKind, event.sourceInstanceId);
-      if (runtime.mode !== "auto") {
+      if (runtime.mode !== "auto"
+        && !(input.internalLocalAction && event.sourceKind === "local_panel"
+          && event.sourceInstanceId === "assistant-review")) {
         throw new Error(`Source actions can only be recorded in auto mode; current mode is ${runtime.mode}.`);
       }
       const existing = this.findSourceActionByEvent(input.sourceEventId);
@@ -1393,8 +1901,28 @@ export class Store {
       values.push(key === "proposal" ? JSON.stringify(value) : value as SQLInputValue);
     }
     if (sets.length === 0) return;
+    // P0-019: a state change on a mapped Ticket enters the unified work-item event stream in the
+    // same (possibly nested) transaction. The source id names the exact transition, so rebuilding
+    // the trail twice yields the same events. Waiting conditions are recorded as facts, never as
+    // user todos; task_events.seq and plan event seq stay independent source ids.
+    const previousState = patch.state === undefined ? null
+      : (this.db.prepare("SELECT state FROM tasks WHERE id=?").get(id) as unknown as { state: string } | undefined)?.state ?? null;
     values.push(new Date().toISOString(), id);
     this.db.prepare(`UPDATE tasks SET ${sets.join(",")}, updated_at=? WHERE id=?`).run(...values);
+    if (patch.state !== undefined && previousState !== null && previousState !== patch.state) {
+      const mapping = this.db.prepare(
+        "SELECT item_id, revision FROM work_item_tickets WHERE ticket_id=?",
+      ).get(id) as unknown as { item_id: string; revision: number } | undefined;
+      if (mapping) {
+        this.transaction(() => {
+          this.appendWorkItemEvent({
+            itemId: String(mapping.item_id), revision: Number(mapping.revision), kind: "ticket_state_changed",
+            actor: "system", sourceKind: "task", sourceId: `task:${id}:${previousState}->${patch.state}`,
+            payload: { ticketId: id, from: previousState, to: patch.state },
+          });
+        });
+      }
+    }
   }
   saveProposal(ticketId: string, proposal: TaskProposal): void {
     const state: TicketState = proposal.ambiguities.length ? "NEEDS_CLARIFICATION" : "AWAITING_CONFIRMATION";
@@ -3020,7 +3548,17 @@ export class Store {
           input.actionId, input.ticketId, input.assignmentId, input.agentNodeId,
           input.workerSlot, input.leaseGeneration, input.approvalHash, input.inputDigest,
         );
-      return Number(result.changes) === 1;
+      const changed = Number(result.changes) === 1;
+      // P0-020: the decision and the participation event commit together; a rejected or replayed
+      // decision writes nothing new.
+      if (changed) {
+        this.recordParticipation({
+          ticketId: input.ticketId, actor: input.actor, kind: "participated",
+          sourceId: `pending-action:${input.actionId}:${input.decisionOperationId}`,
+          payload: { decision: input.decision, remember: input.remember, actionId: input.actionId },
+        });
+      }
+      return changed;
     });
   }
   /**
@@ -3192,6 +3730,32 @@ export class Store {
       WHERE source_kind=? AND source_instance_id=? AND external_key=?`)
       .get(sourceKind, sourceInstanceId, externalKey) as { id: string } | undefined;
     return row ? this.getThread(row.id) : null;
+  }
+
+  /**
+   * P2-011: a user-confirmed review rework is routed as a local follow-up. It gets its own
+   * local_panel thread so external GitHub/Feishu polling remains disabled and independent.
+   */
+  ensureReviewFeedbackThread(input: {
+    parentTicketId: string;
+    projectId: string;
+    externalKey: string;
+    title: string;
+  }): Thread {
+    return this.transaction(() => {
+      const parent = this.getTask(input.parentTicketId);
+      if (parent.projectId !== input.projectId) throw new Error("Review feedback thread belongs to another project.");
+      const existing = this.findThreadByExternalKey("local_panel", "assistant-review", input.externalKey);
+      if (existing) return existing;
+      const id = `TH-RV-${randomUUID().slice(0, 12).toUpperCase()}`;
+      const now = new Date().toISOString();
+      this.db.prepare(
+        `INSERT INTO threads(id, source_kind, source_instance_id, external_key, project_id,
+          ticket_id, title, state, metadata_json, created_at, updated_at)
+         VALUES (?, 'local_panel', 'assistant-review', ?, ?, ?, ?, 'ACTIVE', '{}', ?, ?)`,
+      ).run(id, input.externalKey, input.projectId, input.parentTicketId, input.title.slice(0, 200), now, now);
+      return this.getThread(id);
+    });
   }
 
   listSubscriptions(threadId?: string): Subscription[] {
@@ -4966,11 +5530,39 @@ export class Store {
     steps: ReadonlyArray<{
       stepKey: string; title: string; instruction: string; purpose: AssistantStepPurpose; dependsOn: string[];
     }>;
+    /** P0-014: the persisted user message that produced this plan, when known. Replays reuse it. */
+    sourceMessageId?: string | null;
+    /** P0-014: the user's original text, stored verbatim (never the model summary). */
+    originalRequest?: string | null;
   }): { plan: AssistantPlan; steps: AssistantPlanStep[] } {
     return this.transaction(() => {
       if (!this.getAssistantSession(input.sessionId, input.actor)) throw new Error(`Assistant session not found: ${input.sessionId}`);
       const projectId = input.projectId.trim();
       if (!projectId) throw new Error("Assistant plan requires a project.");
+      // P0-014: a source message must exist, belong to this session and actor, or be refused.
+      // assistant_messages has no actor column; the actor comes from its session.
+      if (input.sourceMessageId) {
+        const message = this.db.prepare(
+          "SELECT m.id AS id, m.session_id AS session_id, m.role AS role, s.actor AS actor FROM assistant_messages m JOIN assistant_sessions s ON s.id = m.session_id WHERE m.id=?",
+        ).get(input.sourceMessageId) as unknown as Record<string, unknown> | undefined;
+        if (!message) throw new Error(`Source message not found: ${input.sourceMessageId}`);
+        if (String(message.session_id) !== input.sessionId) throw new Error("Source message belongs to another session.");
+        if (String(message.actor) !== input.actor) throw new Error("Source message belongs to another actor.");
+        if (String(message.role) !== "user") throw new Error("Source message is not a user message.");
+        // P0-014: replaying the same message returns the plan it already created.
+        const existingItem = this.db.prepare(
+          "SELECT * FROM work_items WHERE project_id=? AND origin_kind='assistant_plan' AND origin_key=?",
+        ).get(projectId, input.sourceMessageId) as unknown as Record<string, unknown> | undefined;
+        if (existingItem) {
+          const revision = this.db.prepare(
+            "SELECT * FROM work_item_revisions WHERE item_id=? AND plan_id IS NOT NULL ORDER BY revision DESC LIMIT 1",
+          ).get(String(existingItem.id)) as unknown as Record<string, unknown> | undefined;
+          if (revision) {
+            const plan = this.getAssistantPlan(String(revision.plan_id));
+            if (plan) return { plan, steps: this.listAssistantPlanSteps(plan.id) };
+          }
+        }
+      }
       const title = input.title.trim();
       const summary = input.summary.trim();
       if (!title || title.length > 200) throw new Error("Assistant plan title must be 1-200 characters.");
@@ -5011,11 +5603,48 @@ export class Store {
         detail: `Plan created with ${steps.length} step(s).`,
         data: { projectId, stepKeys: steps.map((step) => step.stepKey) },
       });
+      // P0-014: register the work item and its first confirmed revision in the same transaction.
+      // The origin key prefers the persisted user message ID; the original request is the user's
+      // own text, never the model-generated title or summary. The revision goal falls back to the
+      // plan title when the model summary is empty.
+      const originalRequest = input.originalRequest ?? null;
+      this.registerWorkItem({
+        projectId,
+        originKind: "assistant_plan",
+        originKey: input.sourceMessageId ?? planId,
+        title: (originalRequest ?? title).slice(0, 200),
+        originalRequest,
+        ownerActor: input.actor,
+        sourceMessageId: input.sourceMessageId ?? null,
+        goal: summary || title,
+        acceptance: steps.map((step) => step.title),
+        planId,
+      });
+      // P0-018: the plan creation fact enters the unified work-item event stream in the same
+      // transaction. The source id makes a replay idempotent.
+      const planRevision = this.db.prepare(
+        "SELECT item_id, revision FROM work_item_revisions WHERE plan_id=? ORDER BY revision DESC LIMIT 1",
+      ).get(planId) as unknown as { item_id: string; revision: number } | undefined;
+      if (planRevision) {
+        this.appendWorkItemEvent({
+          itemId: planRevision.item_id, revision: planRevision.revision, kind: "plan_created",
+          actor: input.actor, sourceKind: "plan", sourceId: `plan:${planId}:created`,
+          payload: { planId, stepCount: steps.length },
+        });
+      }
       return {
         plan: { id: planId, sessionId: input.sessionId, projectId, actor: input.actor, title, summary, status: "ACTIVE", createdAt: now, updatedAt: now },
         steps,
       };
     });
+  }
+
+  /** P0-018: resolve the work item revision a plan belongs to, or null for legacy plans. */
+  private workItemForPlan(planId: string): { itemId: string; revision: number } | null {
+    const row = this.db.prepare(
+      "SELECT item_id, revision FROM work_item_revisions WHERE plan_id=? ORDER BY revision DESC LIMIT 1",
+    ).get(planId) as unknown as { item_id: string; revision: number } | undefined;
+    return row ? { itemId: String(row.item_id), revision: Number(row.revision) } : null;
   }
 
   /** One plan, optionally restricted to its owner. */
@@ -5068,6 +5697,20 @@ export class Store {
       values.push(now, stepId);
       this.db.prepare(`UPDATE assistant_plan_steps SET ${sets.join(", ")}, updated_at=? WHERE id=?`).run(...values);
       this.db.prepare("UPDATE assistant_plans SET updated_at=? WHERE id=?").run(now, String(row.plan_id));
+      // P0-018: a step status change enters the unified event stream in the same transaction.
+      // The source id names the exact transition, so a repeated identical transition is idempotent.
+      // A step reaching SUCCEEDED is not overall acceptance; no acceptance is implied here.
+      if (patch.status !== undefined && patch.status !== String(row.status)) {
+        const revision = this.workItemForPlan(String(row.plan_id));
+        if (revision) {
+          this.appendWorkItemEvent({
+            itemId: revision.itemId, revision: revision.revision, kind: "step_status_changed",
+            actor: "system", sourceKind: "plan_step",
+            sourceId: `plan:${String(row.plan_id)}:step:${stepId}:${String(row.status)}->${patch.status}`,
+            payload: { planId: String(row.plan_id), stepId, stepKey: String(row.step_key), from: String(row.status), to: patch.status, ticketId: patch.ticketId !== undefined ? patch.ticketId : null },
+          });
+        }
+      }
       return this.assistantPlanStepFromRow(this.db.prepare("SELECT * FROM assistant_plan_steps WHERE id=?").get(stepId) as unknown as Record<string, unknown>);
     });
   }
@@ -5078,6 +5721,17 @@ export class Store {
       if (!plan) throw new Error(`Assistant plan not found: ${planId}`);
       const now = new Date().toISOString();
       this.db.prepare("UPDATE assistant_plans SET status=?, updated_at=? WHERE id=?").run(status, now, planId);
+      // P0-018: plan completion/failure enters the unified stream as an automatic (system) fact.
+      if (plan.status !== status) {
+        const revision = this.workItemForPlan(planId);
+        if (revision) {
+          this.appendWorkItemEvent({
+            itemId: revision.itemId, revision: revision.revision, kind: "plan_finished",
+            actor: "system", sourceKind: "plan", sourceId: `plan:${planId}:${status}`,
+            payload: { planId, from: plan.status, to: status },
+          });
+        }
+      }
       return { ...plan, status, updatedAt: now };
     });
   }
@@ -5116,8 +5770,573 @@ export class Store {
         planId, type: "plan_cancelled", actor, detail: `Plan cancelled; ${Number(skipped.changes)} undispatched step(s) skipped.`,
         data: { skippedSteps: Number(skipped.changes) },
       });
+      // P0-018: cancellation records "stop further dispatch" only; it does not claim in-flight
+      // Tickets stopped. The real actor is recorded, not the plan owner.
+      const revision = this.workItemForPlan(planId);
+      if (revision) {
+        this.appendWorkItemEvent({
+          itemId: revision.itemId, revision: revision.revision, kind: "plan_cancelled",
+          actor, sourceKind: "plan", sourceId: `plan:${planId}:cancelled`,
+          payload: { planId, skippedSteps: Number(skipped.changes) },
+        });
+      }
       return { plan: { ...plan, status: "CANCELLED", updatedAt: now }, skippedSteps: Number(skipped.changes) };
     });
+  }
+
+  /**
+   * P1-003: a recoverable draft for an ambiguous goal plus one unresolved clarification action.
+   * One open draft per actor+project; a repeated ambiguous question reuses the same open draft
+   * instead of creating a second pending action. The authoritative revision and progress are untouched.
+   */
+  createGoalDraft(input: {
+    sessionId: string; projectId: string | null; actor: string; originalRequest: string; question: string;
+  }): GoalDraftRecord {
+    return this.transaction(() => {
+      const existing = this.db.prepare(
+        "SELECT * FROM goal_drafts WHERE actor=? AND project_id IS ? AND status='OPEN' ORDER BY created_at DESC LIMIT 1",
+      ).get(input.actor, input.projectId) as unknown as GoalDraftRow | undefined;
+      if (existing) return rowToGoalDraft(existing);
+      const now = new Date().toISOString();
+      const id = `AGD-${randomUUID().slice(0, 12).toUpperCase()}`;
+      this.db.prepare(
+        `INSERT INTO goal_drafts(id, session_id, project_id, actor, original_request, question, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'OPEN', ?, ?)`,
+      ).run(id, input.sessionId, input.projectId, input.actor, input.originalRequest, input.question, now, now);
+      return rowToGoalDraft(this.db.prepare("SELECT * FROM goal_drafts WHERE id=?").get(id) as unknown as GoalDraftRow);
+    });
+  }
+
+  getOpenGoalDraft(actor: string, projectId: string | null): GoalDraftRecord | null {
+    const row = this.db.prepare(
+      "SELECT * FROM goal_drafts WHERE actor=? AND project_id IS ? AND status='OPEN' ORDER BY created_at DESC LIMIT 1",
+    ).get(actor, projectId) as unknown as GoalDraftRow | undefined;
+    return row ? rowToGoalDraft(row) : null;
+  }
+
+  /** P1-004: the open draft bound to a specific session, so only that session's answers apply. */
+  getOpenGoalDraftForSession(sessionId: string, actor: string): GoalDraftRecord | null {
+    const row = this.db.prepare(
+      "SELECT * FROM goal_drafts WHERE session_id=? AND actor=? AND status='OPEN' ORDER BY created_at DESC LIMIT 1",
+    ).get(sessionId, actor) as unknown as GoalDraftRow | undefined;
+    return row ? rowToGoalDraft(row) : null;
+  }
+
+  /**
+   * P1-007: persist the server-confirmed stop binding (revision, mode, ticket ID set, token).
+   * The client never self-reports the current set; a changed set produces a new confirmation and
+   * the old one becomes stale. Returns the stored confirmation.
+   */
+  confirmStop(input: {
+    itemId: string; revision: number; mode: "stopFurtherDispatch" | "stopIncludingInFlight";
+    ticketIds: string[]; confirmToken: string; actor: string;
+  }): StopConfirmationRecord {
+    return this.transaction(() => {
+      if (!this.getWorkItem(input.itemId)) throw new Error(`Work item not found: ${input.itemId}`);
+      if (!Number.isInteger(input.revision) || input.revision < 1) throw new Error("Stop confirmation revision must be a positive integer.");
+      if (!input.confirmToken) throw new Error("Stop confirmation requires a server preview token.");
+      if (!input.actor.trim()) throw new Error("Stop confirmation requires an authenticated actor.");
+      const ticketIdsJson = JSON.stringify([...new Set(input.ticketIds)].sort());
+      const existing = this.findStopConfirmation(input);
+      if (existing) return existing;
+      const id = `SCP-${randomUUID().slice(0, 12).toUpperCase()}`;
+      const now = new Date().toISOString();
+      this.db.prepare(
+        `INSERT INTO stop_confirmations(id, item_id, revision, mode, ticket_ids_json, confirm_token, actor, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(id, input.itemId, input.revision, input.mode, ticketIdsJson, input.confirmToken, input.actor, now);
+      return this.getStopConfirmation(id)!;
+    });
+  }
+
+  /**
+   * Find an immutable stop confirmation bound to the exact server preview and actor. The route
+   * uses this before freshness checks so a lost response can replay the original result after
+   * the Ticket set has legitimately changed.
+   */
+  findStopConfirmation(input: {
+    itemId: string; revision: number; mode: "stopFurtherDispatch" | "stopIncludingInFlight";
+    ticketIds: string[]; confirmToken: string; actor: string;
+  }): StopConfirmationRecord | null {
+    const ticketIdsJson = JSON.stringify([...new Set(input.ticketIds)].sort());
+    const row = this.db.prepare(
+      `SELECT * FROM stop_confirmations
+       WHERE item_id=? AND revision=? AND mode=? AND ticket_ids_json=? AND confirm_token=? AND actor=?
+       ORDER BY created_at DESC, id DESC LIMIT 1`,
+    ).get(
+      input.itemId, input.revision, input.mode, ticketIdsJson, input.confirmToken, input.actor,
+    ) as unknown as StopConfirmationRow | undefined;
+    return row ? rowToStopConfirmation(row) : null;
+  }
+
+  getStopConfirmation(id: string): StopConfirmationRecord | null {
+    const row = this.db.prepare("SELECT * FROM stop_confirmations WHERE id=?").get(id) as unknown as StopConfirmationRow | undefined;
+    return row ? rowToStopConfirmation(row) : null;
+  }
+
+  /** The latest confirmation for an item+revision, or null. */
+  latestStopConfirmation(itemId: string, revision: number): StopConfirmationRecord | null {
+    const row = this.db.prepare(
+      "SELECT * FROM stop_confirmations WHERE item_id=? AND revision=? ORDER BY created_at DESC, id DESC LIMIT 1",
+    ).get(itemId, revision) as unknown as StopConfirmationRow | undefined;
+    return row ? rowToStopConfirmation(row) : null;
+  }
+
+  /**
+   * P1-010: append a per-ticket stop receipt. Append-only: a later state never overwrites history.
+   * The latest receipt per ticket is derived by ordering, not by mutation.
+   */
+  recordStopReceipt(input: {
+    ticketId: string; itemId: string; revision: number; confirmationId: string;
+    result: "stopped" | "processing" | "failed" | "unknown"; note?: string | null;
+  }): number {
+    const result = this.db.prepare(
+      `INSERT INTO ticket_stop_receipts(ticket_id, item_id, revision, confirmation_id, result, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(input.ticketId, input.itemId, input.revision, input.confirmationId, input.result, input.note ?? null, new Date().toISOString());
+    return Number(result.lastInsertRowid);
+  }
+
+  /** All receipts for a confirmation, in order. */
+  listStopReceipts(confirmationId: string): Array<{ ticketId: string; result: string; note: string | null; createdAt: string; seq: number }> {
+    const rows = this.db.prepare(
+      "SELECT ticket_id, result, note, created_at, seq FROM ticket_stop_receipts WHERE confirmation_id=? ORDER BY seq",
+    ).all(confirmationId) as unknown as Array<Record<string, unknown>>;
+    return rows.map((r) => ({ ticketId: String(r.ticket_id), result: String(r.result), note: r.note ? String(r.note) : null, createdAt: String(r.created_at), seq: Number(r.seq) }));
+  }
+
+  /** The latest receipt for one Ticket, or null. */
+  latestStopReceipt(ticketId: string): { result: string; note: string | null; createdAt: string } | null {
+    const row = this.db.prepare(
+      "SELECT result, note, created_at FROM ticket_stop_receipts WHERE ticket_id=? ORDER BY seq DESC LIMIT 1",
+    ).get(ticketId) as unknown as Record<string, unknown> | undefined;
+    return row ? { result: String(row.result), note: row.note ? String(row.note) : null, createdAt: String(row.created_at) } : null;
+  }
+
+  /** The latest receipt for one Ticket within one confirmed command. */
+  latestStopReceiptForConfirmation(
+    confirmationId: string,
+    ticketId: string,
+  ): { result: "stopped" | "processing" | "failed" | "unknown"; note: string | null; createdAt: string; seq: number } | null {
+    const row = this.db.prepare(
+      `SELECT result, note, created_at, seq FROM ticket_stop_receipts
+       WHERE confirmation_id=? AND ticket_id=? ORDER BY seq DESC LIMIT 1`,
+    ).get(confirmationId, ticketId) as unknown as Record<string, unknown> | undefined;
+    return row ? {
+      result: String(row.result) as "stopped" | "processing" | "failed" | "unknown",
+      note: row.note ? String(row.note) : null,
+      createdAt: String(row.created_at),
+      seq: Number(row.seq),
+    } : null;
+  }
+
+  /**
+   * P1-010: the confirmed Tickets that are safe to retry — their latest receipt is unknown/failed
+   * and the Ticket is still in flight. A stopped or terminal Ticket is never retried.
+   */
+  retryableStopTickets(confirmationId: string): string[] {
+    const confirmation = this.db.prepare("SELECT * FROM stop_confirmations WHERE id=?").get(confirmationId) as unknown as StopConfirmationRow | undefined;
+    if (!confirmation) return [];
+    const ticketIds = JSON.parse(String(confirmation.ticket_ids_json)) as string[];
+    const retryable: string[] = [];
+    for (const ticketId of ticketIds) {
+      // Retry decisions belong to this immutable command. A receipt from an older confirmation
+      // must not suppress or authorize a retry here.
+      const latest = this.latestStopReceiptForConfirmation(confirmationId, ticketId);
+      if (!latest || latest.result === "failed" || latest.result === "unknown") {
+        let task; try { task = this.getTask(ticketId); } catch { task = null; }
+        if (task && !(TERMINAL_TICKET_STATES as readonly string[]).includes(task.state)) retryable.push(ticketId);
+      }
+    }
+    return retryable;
+  }
+
+  /**
+   * P1-013: freeze the candidate set at the start of an overall acceptance. The frozen version is
+   * never mutated afterwards; re-verification reads the same frozen version.
+   */
+  freezeOverallAcceptance(input: { itemId: string; revision: number; candidateJson: string }): OverallAcceptanceFreezeRecord {
+    return this.transaction(() => {
+      const existing = this.db.prepare(
+        "SELECT * FROM overall_acceptance_freezes WHERE item_id=? AND revision=? ORDER BY frozen_at DESC, rowid DESC LIMIT 1",
+      ).get(input.itemId, input.revision) as unknown as OverallAcceptanceFreezeRow | undefined;
+      // The same candidate set is immutable and replayed. A new ticket/attempt or composition
+      // produces a new immutable snapshot; earlier snapshots stay available as history.
+      if (existing && existing.candidate_json === input.candidateJson) return rowToFreeze(existing);
+      const id = `OAF-${randomUUID().slice(0, 12).toUpperCase()}`;
+      this.db.prepare(
+        "INSERT INTO overall_acceptance_freezes(id, item_id, revision, candidate_json, frozen_at) VALUES (?, ?, ?, ?, ?)",
+      ).run(id, input.itemId, input.revision, input.candidateJson, new Date().toISOString());
+      return rowToFreeze(this.db.prepare("SELECT * FROM overall_acceptance_freezes WHERE id=?").get(id) as unknown as OverallAcceptanceFreezeRow);
+    });
+  }
+
+  /** The frozen candidate set for an item+revision, or null. */
+  getOverallAcceptanceFreeze(itemId: string, revision: number): OverallAcceptanceFreezeRecord | null {
+    const row = this.db.prepare(
+      "SELECT * FROM overall_acceptance_freezes WHERE item_id=? AND revision=? ORDER BY frozen_at DESC, rowid DESC LIMIT 1",
+    ).get(itemId, revision) as unknown as OverallAcceptanceFreezeRow | undefined;
+    return row ? rowToFreeze(row) : null;
+  }
+
+  /**
+   * P1-018: enqueue a notification message in the caller's transaction. The unique dedup key makes
+   * a repeated fact produce one message; a transaction rollback removes it with the fact. Nothing
+   * is sent here and no secret enters the message body.
+   */
+  enqueueNotification(input: {
+    dedupKey: string; recipient: string; channel: "panel" | "email" | "webhook";
+    targetItemId?: string | null; targetTicketId?: string | null; factId: string; kind: string;
+  }): { id: string; duplicate: boolean } {
+    const existing = this.db.prepare("SELECT id FROM notification_outbox WHERE dedup_key=?").get(input.dedupKey) as { id: string } | undefined;
+    if (existing) return { id: existing.id, duplicate: true };
+    const id = `NOUT-${randomUUID().slice(0, 12).toUpperCase()}`;
+    this.db.prepare(
+      `INSERT INTO notification_outbox(id, dedup_key, recipient, channel, target_item_id, target_ticket_id, fact_id, kind, state, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'QUEUED', ?)`,
+    ).run(id, input.dedupKey, input.recipient, input.channel, input.targetItemId ?? null, input.targetTicketId ?? null, input.factId, input.kind, new Date().toISOString());
+    return { id, duplicate: false };
+  }
+
+  /** Queued notification messages, oldest first. */
+  listNotificationOutbox(state?: "QUEUED" | "SENT" | "FAILED" | "UNKNOWN"): Array<{ id: string; dedupKey: string; recipient: string; channel: string; factId: string; kind: string; state: string }> {
+    const rows = (state
+      ? this.db.prepare("SELECT * FROM notification_outbox WHERE state=? ORDER BY created_at, id").all(state)
+      : this.db.prepare("SELECT * FROM notification_outbox ORDER BY created_at, id").all()) as unknown as Array<Record<string, unknown>>;
+    return rows.map((r) => ({ id: String(r.id), dedupKey: String(r.dedup_key), recipient: String(r.recipient), channel: String(r.channel), factId: String(r.fact_id), kind: String(r.kind), state: String(r.state) }));
+  }
+
+  /** Mark a queued message SENT or FAILED; a receipt never creates a second intent. */
+  markNotificationOutboxState(id: string, state: "SENT" | "FAILED" | "UNKNOWN"): boolean {
+    const result = this.db.prepare("UPDATE notification_outbox SET state=? WHERE id=? AND state='QUEUED'").run(state, id);
+    return Number(result.changes) > 0;
+  }
+
+  /**
+   * P1-019: durably claim a fresh queued batch. Claims are atomic and leased; an expired lease is
+   * converted to UNKNOWN, never to QUEUED, because the adapter may already have delivered it.
+   */
+  claimNotificationOutbox(input: { owner: string; now?: Date; leaseMs?: number; limit?: number }): Array<{
+    id: string; dedupKey: string; recipient: string; channel: string; factId: string; kind: string; state: string;
+  }> {
+    if (!input.owner.trim()) throw new Error("Notification dispatch claim requires an owner.");
+    const now = input.now ?? new Date();
+    const leaseMs = input.leaseMs ?? 30_000;
+    if (!Number.isInteger(leaseMs) || leaseMs < 100 || leaseMs > 10 * 60 * 1000) {
+      throw new Error("Notification dispatch lease must be between 100ms and 10 minutes.");
+    }
+    return this.transaction(() => {
+      const nowIso = now.toISOString();
+      // A crashed dispatcher after an external side effect is ambiguous. Preserve it as UNKNOWN
+      // for explicit reconciliation instead of risking a duplicate external delivery.
+      this.db.prepare(
+        `UPDATE notification_outbox
+         SET state='UNKNOWN', lease_owner=NULL, lease_expires_at=NULL
+         WHERE state='QUEUED' AND lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL AND lease_expires_at<=?`,
+      ).run(nowIso);
+      const limit = Math.min(Math.max(Math.trunc(input.limit ?? 100), 1), 500);
+      const rows = this.db.prepare(
+        `SELECT * FROM notification_outbox
+         WHERE state='QUEUED' AND lease_owner IS NULL
+         ORDER BY created_at, id LIMIT ${limit}`,
+      ).all() as unknown as Array<Record<string, unknown>>;
+      const expires = new Date(now.getTime() + leaseMs).toISOString();
+      const claimed: Array<{
+        id: string; dedupKey: string; recipient: string; channel: string; factId: string; kind: string; state: string;
+      }> = [];
+      for (const row of rows) {
+        const updated = this.db.prepare(
+          `UPDATE notification_outbox
+           SET lease_owner=?, lease_expires_at=?, attempts=attempts+1
+           WHERE id=? AND state='QUEUED' AND lease_owner IS NULL`,
+        ).run(input.owner, expires, String(row.id));
+        if (Number(updated.changes) !== 1) continue;
+        claimed.push({
+          id: String(row.id), dedupKey: String(row.dedup_key), recipient: String(row.recipient),
+          channel: String(row.channel), factId: String(row.fact_id), kind: String(row.kind), state: "QUEUED",
+        });
+      }
+      return claimed;
+    });
+  }
+
+  /** Finish a claimed message only while this owner still holds the lease. */
+  completeNotificationOutbox(id: string, owner: string, state: "SENT" | "FAILED" | "UNKNOWN"): boolean {
+    const result = this.db.prepare(
+      `UPDATE notification_outbox
+       SET state=?, lease_owner=NULL, lease_expires_at=NULL
+       WHERE id=? AND state='QUEUED' AND lease_owner=?`,
+    ).run(state, id, owner);
+    return Number(result.changes) === 1;
+  }
+
+  /** Release an unclaimed message back to QUEUED without pretending an external attempt occurred. */
+  releaseNotificationOutbox(id: string, owner: string): boolean {
+    const result = this.db.prepare(
+      `UPDATE notification_outbox
+       SET lease_owner=NULL, lease_expires_at=NULL
+       WHERE id=? AND state='QUEUED' AND lease_owner=?`,
+    ).run(id, owner);
+    return Number(result.changes) === 1;
+  }
+
+  /** Explicitly re-queue FAILED messages; SENT and ambiguous UNKNOWN messages are never retried here. */
+  requeueFailedNotifications(): number {
+    const result = this.db.prepare(
+      `UPDATE notification_outbox
+       SET state='QUEUED', lease_owner=NULL, lease_expires_at=NULL
+       WHERE state='FAILED'`,
+    ).run();
+    return Number(result.changes);
+  }
+
+  /**
+   * Map only real actionable work-item facts into the panel outbox. No model call, no external
+   * channel and no guessed recipient: an item without an owner produces no notification.
+   */
+  private enqueueNotificationForWorkItemFact(
+    item: WorkItemRecord,
+    input: {
+      kind: string; sourceKind: string; sourceId: string;
+      payload?: Record<string, unknown> | null;
+    },
+    seq: number,
+  ): void {
+    const recipient = item.ownerActor?.trim();
+    if (!recipient) return;
+    let notificationKind: string | null = null;
+    if (input.kind === "overall_acceptance_passed") notificationKind = "accepted";
+    else if (input.kind === "overall_acceptance_failed") notificationKind = "acceptance_failed";
+    else if (input.kind === "delivery_invalidated") notificationKind = "evidence_invalidated";
+    else if (input.kind === "plan_cancelled") notificationKind = "stop_requested";
+    else if (input.kind === "ticket_stop_receipt") notificationKind = "stop_receipt";
+    else if (input.kind === "ticket_state_changed") {
+      const to = typeof input.payload?.to === "string" ? input.payload.to : "";
+      if (to === "NEEDS_CLARIFICATION") notificationKind = "clarification_needed";
+      else if (to === "AWAITING_CONFIRMATION" || to === "WAITING_USER") notificationKind = "decision_needed";
+      else if (to === "FAILED" || to === "BUDGET_EXHAUSTED" || to === "PARTIAL") notificationKind = "blocked";
+    }
+    if (!notificationKind) return;
+    const targetTicketId = typeof input.payload?.ticketId === "string" ? input.payload.ticketId : null;
+    const factId = `${input.sourceKind}:${input.sourceId}:${input.kind}:${seq}`;
+    const dedupKey = createHash("sha256")
+      .update([recipient, "panel", item.id, targetTicketId ?? "", factId, notificationKind].join("\u0000"))
+      .digest("hex");
+    this.enqueueNotification({
+      dedupKey, recipient, channel: "panel", targetItemId: item.id,
+      ...(targetTicketId ? { targetTicketId } : {}), factId, kind: notificationKind,
+    });
+  }
+
+  /**
+   * P2-003: register one review session per ticket candidate commit. Replaying the same candidate
+   * returns the same session; a new candidate for the same ticket creates a new version and marks
+   * the previous one stale. Committed candidates are keyed by finalHead; uncommitted candidates
+   * are keyed by the persisted workspace fingerprint and retain their current HEAD for display.
+   * No admin cookie or host path is stored.
+   */
+  registerReviewSession(input: {
+    itemId: string; ticketId: string; projectId: string; actor: string;
+    hostId: string; workspaceId: string; baseCommit: string; finalHead: string;
+    finalTree: string | null; candidateKind: "committed" | "uncommitted";
+    baseTree?: string | null; workspaceFingerprint?: string | null; files?: string[];
+  }): { session: ReviewSessionRecord; duplicate: boolean } {
+    return this.transaction(() => {
+      const hexCommit = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
+      const baseTree = input.baseTree ?? null;
+      const workspaceFingerprint = input.workspaceFingerprint ?? null;
+      const files = [...new Set(input.files ?? [])].sort();
+      if (files.some((file) => !isSafeReviewFile(file))) {
+        throw new Error("Review session file list is invalid.");
+      }
+      if (!hexCommit.test(input.finalHead) || !hexCommit.test(input.baseCommit)) {
+        throw new Error("Review session requires exact commit hashes.");
+      }
+      if (input.candidateKind === "uncommitted") {
+        if (!baseTree || !hexCommit.test(baseTree)) {
+          throw new Error("An uncommitted review session requires its exact base tree.");
+        }
+        if (!workspaceFingerprint || !/^[a-f0-9]{64}$/.test(workspaceFingerprint)) {
+          throw new Error("An uncommitted review session requires its workspace fingerprint.");
+        }
+        if (input.finalTree !== null) {
+          throw new Error("An uncommitted review session cannot bind an immutable final tree.");
+        }
+      } else {
+        if (!input.finalTree || !hexCommit.test(input.finalTree)) {
+          throw new Error("A committed review session requires its exact final tree.");
+        }
+        if (baseTree !== null || workspaceFingerprint !== null) {
+          throw new Error("A committed review session cannot bind uncommitted-only identity.");
+        }
+      }
+      const candidateKey = input.candidateKind === "uncommitted" ? workspaceFingerprint! : input.finalHead;
+      const existing = this.db.prepare(
+        "SELECT * FROM review_sessions WHERE ticket_id=? AND final_head=?",
+      ).get(input.ticketId, candidateKey) as unknown as ReviewSessionRow | undefined;
+      if (existing) {
+        const session = rowToReviewSession(existing);
+        // v37 rows predate the persisted file list. They remain valid and are backfilled on the
+        // first authoritative replay; a row written by v38+ must match its complete file list.
+        const filesAreBound = existing.files_json !== null;
+        if (session.itemId !== input.itemId || session.projectId !== input.projectId
+          || session.actor !== input.actor || session.hostId !== input.hostId
+          || session.workspaceId !== input.workspaceId || session.baseCommit !== input.baseCommit
+          || session.finalHead !== input.finalHead || session.finalTree !== input.finalTree
+          || session.candidateKind !== input.candidateKind || session.baseTree !== baseTree
+          || session.workspaceFingerprint !== workspaceFingerprint
+          || (filesAreBound && JSON.stringify(session.files) !== JSON.stringify(files))) {
+          throw new Error("Review session candidate is already bound to another scope or review identity.");
+        }
+        if (!filesAreBound) {
+          this.db.prepare(
+            "UPDATE review_sessions SET files_json=?, head_commit=COALESCE(head_commit, final_head) WHERE id=?",
+          ).run(JSON.stringify(files), existing.id);
+        }
+        // Content identity is stable: returning to an earlier uncommitted fingerprint reuses that
+        // review object. It becomes current again and supersedes whichever candidate followed it.
+        if (existing.status === "stale") {
+          this.db.prepare(
+            "UPDATE review_sessions SET status='stale' WHERE ticket_id=? AND status='current' AND id<>?",
+          ).run(input.ticketId, existing.id);
+          this.db.prepare("UPDATE review_sessions SET status='current' WHERE id=?").run(existing.id);
+        }
+        return {
+          session: rowToReviewSession(
+            this.db.prepare("SELECT * FROM review_sessions WHERE id=?").get(existing.id) as unknown as ReviewSessionRow,
+          ),
+          duplicate: true,
+        };
+      }
+      // A new candidate for the same ticket marks the previous current session stale.
+      this.db.prepare(
+        "UPDATE review_sessions SET status='stale' WHERE ticket_id=? AND status='current'",
+      ).run(input.ticketId);
+      const versionRow = this.db.prepare(
+        "SELECT COUNT(*) AS c FROM review_sessions WHERE ticket_id=?",
+      ).get(input.ticketId) as { c: number };
+      const id = `RVS-${randomUUID().slice(0, 12).toUpperCase()}`;
+      this.db.prepare(
+        `INSERT INTO review_sessions(id, item_id, ticket_id, project_id, actor, host_id, workspace_id,
+          base_commit, final_head, head_commit, final_tree, candidate_kind, base_tree,
+          workspace_fingerprint, files_json, description_version, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'current', ?)`,
+      ).run(id, input.itemId, input.ticketId, input.projectId, input.actor, input.hostId, input.workspaceId,
+        input.baseCommit, candidateKey, input.finalHead, input.finalTree, input.candidateKind, baseTree,
+        workspaceFingerprint, JSON.stringify(files), Number(versionRow.c) + 1, new Date().toISOString());
+      return { session: rowToReviewSession(this.db.prepare("SELECT * FROM review_sessions WHERE id=?").get(id) as unknown as ReviewSessionRow), duplicate: false };
+    });
+  }
+
+  getReviewSession(id: string): ReviewSessionRecord | null {
+    const row = this.db.prepare("SELECT * FROM review_sessions WHERE id=?").get(id) as unknown as ReviewSessionRow | undefined;
+    return row ? rowToReviewSession(row) : null;
+  }
+
+  /** Review sessions of an item, newest first; optionally restricted to an actor or project. */
+  listReviewSessions(itemId: string, actor?: string, projectId?: string): ReviewSessionRecord[] {
+    const clauses = ["item_id=?"];
+    const args: SQLInputValue[] = [itemId];
+    if (actor !== undefined) { clauses.push("actor=?"); args.push(actor); }
+    if (projectId !== undefined) { clauses.push("project_id=?"); args.push(projectId); }
+    const rows = this.db.prepare(`SELECT * FROM review_sessions WHERE ${clauses.join(" AND ")} ORDER BY created_at DESC, id`).all(...args) as unknown as ReviewSessionRow[];
+    return rows.map(rowToReviewSession);
+  }
+
+  /**
+   * P2-008: import one annotation draft idempotently. The unique dedup key makes a replayed note
+   * add no row; an edited body under the same note id is a new version and never overwrites a
+   * confirmed one. The server re-validates, so a client-self-reported actor/candidate/path is never
+   * trusted blindly.
+   */
+  importAnnotationDraft(input: {
+    noteId: string; version: number; ticketId: string; itemId: string; projectId: string; actor: string;
+    reviewSessionId: string;
+    candidate: string; file: string; lineStart: number; lineEnd: number; body: string; source: string; dedupKey: string;
+  }): { id: string; duplicate: boolean } {
+    return this.transaction(() => {
+      const existing = this.db.prepare("SELECT id FROM annotation_imports WHERE dedup_key=?").get(input.dedupKey) as { id: string } | undefined;
+      if (existing) return { id: existing.id, duplicate: true };
+      const id = `ANN-${randomUUID().slice(0, 12).toUpperCase()}`;
+      this.db.prepare(
+        `INSERT INTO annotation_imports(id, note_id, version, ticket_id, item_id, project_id, actor,
+          review_session_id, candidate, file, line_start, line_end, body, source, dedup_key, confirmed, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+      ).run(id, input.noteId, input.version, input.ticketId, input.itemId, input.projectId, input.actor,
+        input.reviewSessionId,
+        input.candidate, input.file, input.lineStart, input.lineEnd, input.body, input.source, input.dedupKey, new Date().toISOString());
+      return { id, duplicate: false };
+    });
+  }
+
+  /** Import rows for a note+candidate, oldest first. */
+  listAnnotationImports(noteId: string, candidate: string): Array<{ id: string; version: number; body: string; source: string; confirmed: number }> {
+    const rows = this.db.prepare(
+      "SELECT id, version, body, source, confirmed FROM annotation_imports WHERE note_id=? AND candidate=? ORDER BY created_at, id",
+    ).all(noteId, candidate) as unknown as Array<Record<string, unknown>>;
+    return rows.map((r) => ({ id: String(r.id), version: Number(r.version), body: String(r.body), source: String(r.source), confirmed: Number(r.confirmed) }));
+  }
+
+  /** Mark an imported annotation confirmed; a confirmed row is never overwritten. */
+  confirmAnnotationImport(id: string): boolean {
+    const result = this.db.prepare("UPDATE annotation_imports SET confirmed=1 WHERE id=? AND confirmed=0").run(id);
+    return Number(result.changes) > 0;
+  }
+
+  /**
+   * P2-010: save a feedback draft for the user's confirmation. The system stores it but never
+   * auto-sends it to a Worker; edits preserve the annotation source and version. One draft per
+   * item+actor+candidate; saving again updates it in place.
+   */
+  saveFeedbackDraft(input: {
+    itemId: string; projectId: string; actor: string; candidate: string;
+    entries: Array<{ noteId: string; version: number; body: string; source: string; included: boolean; staleReason: string | null }>;
+  }): FeedbackDraftRecord {
+    return this.transaction(() => {
+      const existing = this.db.prepare(
+        "SELECT id FROM feedback_drafts WHERE item_id=? AND actor=? AND candidate=?",
+      ).get(input.itemId, input.actor, input.candidate) as { id: string } | undefined;
+      const now = new Date().toISOString();
+      const entriesJson = JSON.stringify(input.entries);
+      if (existing) {
+        this.db.prepare("UPDATE feedback_drafts SET entries_json=?, updated_at=? WHERE id=?").run(entriesJson, now, existing.id);
+        return this.getFeedbackDraft(existing.id)!;
+      }
+      const id = `FBD-${randomUUID().slice(0, 12).toUpperCase()}`;
+      this.db.prepare(
+        "INSERT INTO feedback_drafts(id, item_id, project_id, actor, candidate, entries_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      ).run(id, input.itemId, input.projectId, input.actor, input.candidate, entriesJson, now, now);
+      return this.getFeedbackDraft(id)!;
+    });
+  }
+
+  getFeedbackDraft(id: string): FeedbackDraftRecord | null {
+    const row = this.db.prepare("SELECT * FROM feedback_drafts WHERE id=?").get(id) as unknown as FeedbackDraftRow | undefined;
+    return row ? rowToFeedbackDraft(row) : null;
+  }
+
+  listFeedbackDrafts(itemId: string, actor: string): FeedbackDraftRecord[] {
+    const rows = this.db.prepare(
+      "SELECT * FROM feedback_drafts WHERE item_id=? AND actor=? ORDER BY updated_at DESC, id",
+    ).all(itemId, actor) as unknown as FeedbackDraftRow[];
+    return rows.map(rowToFeedbackDraft);
+  }
+
+  resolveGoalDraft(id: string, status: "ANSWERED" | "CANCELLED", actor: string): GoalDraftRecord | null {
+    return this.transaction(() => {
+      const row = this.db.prepare("SELECT * FROM goal_drafts WHERE id=? AND actor=?").get(id, actor) as unknown as GoalDraftRow | undefined;
+      if (!row || row.status !== "OPEN") return row ? rowToGoalDraft(row) : null;
+      const now = new Date().toISOString();
+      this.db.prepare("UPDATE goal_drafts SET status=?, updated_at=? WHERE id=?").run(status, now, id);
+      return rowToGoalDraft(this.db.prepare("SELECT * FROM goal_drafts WHERE id=?").get(id) as unknown as GoalDraftRow);
+    });
+  }
+
+  listGoalDrafts(actor: string, projectId?: string | null): GoalDraftRecord[] {
+    const rows = (projectId
+      ? this.db.prepare("SELECT * FROM goal_drafts WHERE actor=? AND project_id=? ORDER BY created_at DESC, id").all(actor, projectId)
+      : this.db.prepare("SELECT * FROM goal_drafts WHERE actor=? ORDER BY created_at DESC, id").all(actor)) as unknown as GoalDraftRow[];
+    return rows.map(rowToGoalDraft);
   }
 
   /**
@@ -5199,6 +6418,120 @@ export class Store {
         tokensToday: Number(todayUsage.tokens), tokensLast7Days: Number(weekUsage.tokens),
       },
       byProject: [...byProjectMap.values()].sort((a, b) => a.projectId.localeCompare(b.projectId)),
+    };
+  }
+
+  /**
+   * P0-013: idempotent work-item registration. One transaction creates or retrieves the unique
+   * WorkItem for (project_id, origin_kind, origin_key) together with its first confirmed revision.
+   * The same key with different content (title or owner) is refused, never merged. No Ticket
+   * mapping, no progress, no model content: titles and times are never dedup keys.
+   */
+  registerWorkItem(input: {
+    projectId: string;
+    originKind: (typeof WORK_ITEM_ORIGIN_KINDS)[number];
+    originKey: string;
+    title: string;
+    originalRequest?: string | null;
+    ownerActor?: string | null;
+    sourceMessageId?: string | null;
+    goal: string;
+    acceptance: ReadonlyArray<string>;
+    planId?: string | null;
+  }): { item: WorkItemRecord; revision: WorkItemRevisionRecord; created: boolean } {
+    return this.transaction(() => {
+      const projectId = input.projectId.trim();
+      if (!projectId) throw new Error("Work item requires a project.");
+      if (!WORK_ITEM_ORIGIN_KINDS.includes(input.originKind)) throw new Error(`Unknown work-item origin kind: ${input.originKind}`);
+      const originKey = input.originKey.trim();
+      if (!originKey) throw new Error("Work item requires an origin key.");
+      const title = input.title.trim();
+      if (!title || title.length > 200) throw new Error("Work item title must be 1-200 characters.");
+      const goal = input.goal.trim();
+      if (!goal || goal.length > 2000) throw new Error("Work item goal must be 1-2000 characters.");
+      const ownerActor = input.ownerActor === undefined ? null : input.ownerActor;
+      const originalRequest = input.originalRequest ?? null;
+      const sourceMessageId = input.sourceMessageId ?? null;
+      const now = new Date().toISOString();
+
+      const existing = this.db.prepare(
+        "SELECT * FROM work_items WHERE project_id=? AND origin_kind=? AND origin_key=?",
+      ).get(projectId, input.originKind, originKey) as unknown as Record<string, unknown> | undefined;
+      if (existing) {
+        if (String(existing.title) !== title) {
+          throw new Error(`Work item origin ${input.originKind}:${originKey} already exists with a different title.`);
+        }
+        if ((existing.owner_actor as string | null) !== ownerActor) {
+          throw new Error(`Work item origin ${input.originKind}:${originKey} already exists with a different owner.`);
+        }
+        const item = this.workItemFromRow(existing);
+        const revision = this.latestWorkItemRevision(item.id)!;
+        return { item, revision, created: false };
+      }
+
+      const id = `W-${randomUUID()}`;
+      this.db.prepare(`INSERT INTO work_items(id, project_id, owner_actor, origin_kind, origin_key, title, original_request, source_message_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(id, projectId, ownerActor, input.originKind, originKey, title, originalRequest, sourceMessageId, now);
+      const revision = this.insertWorkItemRevision({ itemId: id, revision: 1, planId: input.planId ?? null, goal, acceptance: [...input.acceptance], changeReason: null, createdAt: now });
+      return { item: this.workItemFromRow(this.db.prepare("SELECT * FROM work_items WHERE id=?").get(id) as unknown as Record<string, unknown>), revision, created: true };
+    });
+  }
+
+  /** One work item by ID, or null. */
+  getWorkItem(id: string): WorkItemRecord | null {
+    const row = this.db.prepare("SELECT * FROM work_items WHERE id=?").get(id) as unknown as Record<string, unknown> | undefined;
+    return row ? this.workItemFromRow(row) : null;
+  }
+
+  /** All work items of one project, newest first. */
+  listWorkItemsByProject(projectId: string): WorkItemRecord[] {
+    const rows = this.db.prepare("SELECT * FROM work_items WHERE project_id=? ORDER BY created_at DESC, id").all(projectId) as unknown as Array<Record<string, unknown>>;
+    return rows.map((row) => this.workItemFromRow(row));
+  }
+
+  /** The current (highest) confirmed revision of a work item, or null. */
+  latestWorkItemRevision(itemId: string): WorkItemRevisionRecord | null {
+    const row = this.db.prepare("SELECT * FROM work_item_revisions WHERE item_id=? ORDER BY revision DESC LIMIT 1").get(itemId) as unknown as Record<string, unknown> | undefined;
+    return row ? this.workItemRevisionFromRow(row) : null;
+  }
+
+  /** All confirmed revisions of a work item, ascending. */
+  listWorkItemRevisions(itemId: string): WorkItemRevisionRecord[] {
+    const rows = this.db.prepare("SELECT * FROM work_item_revisions WHERE item_id=? ORDER BY revision").all(itemId) as unknown as Array<Record<string, unknown>>;
+    return rows.map((row) => this.workItemRevisionFromRow(row));
+  }
+
+  private insertWorkItemRevision(input: {
+    itemId: string; revision: number; planId: string | null; goal: string;
+    acceptance: string[]; changeReason: string | null; createdAt: string;
+  }): WorkItemRevisionRecord {
+    this.db.prepare(`INSERT INTO work_item_revisions(item_id, revision, plan_id, goal, acceptance_json, created_at, change_reason)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .run(input.itemId, input.revision, input.planId, input.goal, JSON.stringify(input.acceptance), input.createdAt, input.changeReason);
+    return { itemId: input.itemId, revision: input.revision, planId: input.planId, goal: input.goal, acceptance: input.acceptance, createdAt: input.createdAt, changeReason: input.changeReason };
+  }
+
+  private workItemFromRow(row: Record<string, unknown>): WorkItemRecord {
+    return {
+      id: String(row.id), projectId: String(row.project_id),
+      ownerActor: (row.owner_actor as string | null) ?? null,
+      originKind: String(row.origin_kind), originKey: String(row.origin_key),
+      title: String(row.title),
+      originalRequest: (row.original_request as string | null) ?? null,
+      sourceMessageId: (row.source_message_id as string | null) ?? null,
+      createdAt: String(row.created_at),
+    };
+  }
+
+  private workItemRevisionFromRow(row: Record<string, unknown>): WorkItemRevisionRecord {
+    return {
+      itemId: String(row.item_id), revision: Number(row.revision),
+      planId: (row.plan_id as string | null) ?? null,
+      goal: String(row.goal),
+      acceptance: JSON.parse(String(row.acceptance_json)) as string[],
+      createdAt: String(row.created_at),
+      changeReason: (row.change_reason as string | null) ?? null,
     };
   }
 }

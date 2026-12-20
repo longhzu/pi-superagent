@@ -911,7 +911,7 @@ $modelLog = $(if (Test-Path -LiteralPath "$root\data\model-usage.jsonl") { [IO.F
 $logScan = [ordered]@{
   present = $modelLog.Length -gt 0
   length = $modelLog.Length
-  containsRawKey = $modelLog.Contains([string]$auth.upstream.key)
+  containsRawKey = $modelLog.Contains([string]$auth.caopi.key)
   containsAuthorization = $modelLog.IndexOf('Authorization', [StringComparison]::OrdinalIgnoreCase) -ge 0
   containsBearer = $modelLog.IndexOf('Bearer ', [StringComparison]::OrdinalIgnoreCase) -ge 0
 }

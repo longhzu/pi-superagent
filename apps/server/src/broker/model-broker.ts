@@ -91,12 +91,14 @@ export class ModelBroker {
   private readonly upstreamTimeoutMs: number;
   private readonly simulated: boolean;
   constructor(private readonly options: BrokerOptions) {
-    this.upstreamUrl = options.upstreamUrl ?? "https://model-api.example.com/v1/chat/completions";
+    this.upstreamUrl = options.upstreamUrl ?? "https://news.caopi.de/v1/chat/completions";
     if (options.upstreamKeyForTest) this.upstreamKey = options.upstreamKeyForTest;
     else {
-      const auth = JSON.parse(readFileSync(options.authFile, "utf8")) as { upstream?: { type?: string; key?: string } };
-      if (auth.upstream?.type !== "api_key" || !auth.upstream.key) throw new Error("Model provider credential is unavailable.");
-      this.upstreamKey = auth.upstream.key;
+      const auth = JSON.parse(readFileSync(options.authFile, "utf8")) as { caopi?: { type?: string; key?: string } };
+      if (auth.caopi?.type !== "api_key" || !auth.caopi.key) {
+        throw new Error("Administrator-only caopi credential is unavailable.");
+      }
+      this.upstreamKey = auth.caopi.key;
     }
     const upstreamTimeoutMs = options.upstreamTimeoutMs ?? 180_000;
     if (!Number.isInteger(upstreamTimeoutMs) || upstreamTimeoutMs <= 0) {

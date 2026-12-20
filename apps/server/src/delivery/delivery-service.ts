@@ -304,6 +304,13 @@ export class DeliveryService {
       this.store.updateTask(ticketId, { state: "DELIVERED", activeAssignmentId: null, failureReason: null });
       this.store.updateAssignment(assignment.id, { state: "DELIVERED" });
       this.store.appendEvent(ticketId, { type: "delivered", level: "success", message: "Control plane validated evidence and read-only Reviewer report.", data: { finalHead: latest.finalHead, finalTree: latest.finalTree } });
+      // P0-021: the authoritative delivery fact enters the unified work-item stream with safe
+      // references only; the query path reads this and never re-runs checks.
+      this.store.recordDeliveryFact({
+        ticketId, kind: "delivered",
+        finalHead: latest.finalHead, finalTree: latest.finalTree,
+        sourceId: `delivery:${ticketId}:${latest.finalHead}:${latest.finalTree}`,
+      });
       // Best-effort and last: the Ticket is already delivered, and an optional memory write must never
       // change that verdict. The method records its own skip/retain event and never throws.
       await this.retainDelivered(ticketId, latest.finalHead, latest.finalTree, report.overall);
@@ -315,6 +322,12 @@ export class DeliveryService {
         type: "review_failed",
         level: "error",
         message: error instanceof Error ? error.message : String(error),
+      });
+      // P0-021: a failed finalization invalidates the prior delivery evidence; record it.
+      this.store.recordDeliveryFact({
+        ticketId, kind: "delivery_invalidated",
+        finalHead: latest.finalHead, finalTree: latest.finalTree,
+        sourceId: `delivery:${ticketId}:${latest.finalHead}:${latest.finalTree}:invalidated`,
       });
     }
   }
@@ -460,11 +473,19 @@ export class DeliveryService {
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         const assignment = this.store.getLatestAssignment(task.id);
+        // P0-021: read the bound report BEFORE invalidation marks it invalid, so the
+        // invalidation fact keeps the candidate references it withdraws.
+        const withdrawnReport = this.store.getReviewReport(task.id);
         this.broker.revokeTicket(task.id);
         this.store.invalidateEvidence(task.id);
         this.store.updateTask(task.id, { state: "FAILED", activeAssignmentId: null, failureReason: reason });
         if (assignment) this.store.updateAssignment(assignment.id, { state: "FAILED" });
         this.store.appendEvent(task.id, { type: "delivery_invalidated", level: "error", message: reason });
+        this.store.recordDeliveryFact({
+          ticketId: task.id, kind: "delivery_invalidated",
+          finalHead: withdrawnReport?.finalHead ?? null, finalTree: withdrawnReport?.finalTree ?? null,
+          sourceId: `delivery:${task.id}:${withdrawnReport?.finalHead ?? "unknown"}:audit-invalidated`,
+        });
       }
     }
   }

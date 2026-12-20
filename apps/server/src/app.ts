@@ -17,6 +17,28 @@ import { SOURCE_AUTO_REQUIRED_GATES } from "./store/store.js";
 import { BUDGET_POLICY } from "./domain/policy.js";
 import { PanelAuth, registerAuth } from "./security/auth.js";
 import { LocalPanelSource } from "./source/local-panel-source.js";
+import { WorkItemQueryService } from "./assistant/work-item-query.js";
+import { resolveWorkItemScope } from "./assistant/work-item-scope.js";
+import { validateListQuery, validateReadCursor, toWorkItemErrorResponse, WorkItemQueryError } from "./assistant/work-item-validation.js";
+import { buildStopPreview } from "./assistant/stop-preview.js";
+import { executeStopFurtherDispatch } from "./assistant/stop-execution.js";
+import {
+  executeStopInFlight, finalizeStopInFlightExecution, retryStopInFlight,
+} from "./assistant/stop-inflight.js";
+import { validateStopCommand } from "./assistant/stop-validation.js";
+import { executeOverallAcceptance } from "./assistant/overall-acceptance.js";
+import { importAnnotationDraft } from "./assistant/annotation-import.js";
+import { submitFeedback } from "./assistant/feedback-submit.js";
+import {
+  annotationFileLineCounts,
+  buildReviewContext,
+  isReviewSessionCandidateCurrent,
+  normaliseReviewDraftEntries,
+  registerReviewSessionFromTicket,
+  relocateReviewAnnotation,
+} from "./assistant/review-context.js";
+import { buildReviewAudit, ReviewAuditCursorError } from "./assistant/review-audit.js";
+import { STOP_MODES, type StopMode } from "@superagent/contracts";
 import { taskProposalSchema, type ProposalRouter } from "./router/router.js";
 import { compileContract } from "./domain/policy.js";
 import type { Scheduler } from "./scheduler/scheduler.js";
@@ -62,7 +84,11 @@ export interface AppServices {
   sharedMemory?: SharedMemoryLike;
 }
 
-const submitSchema = z.object({ projectId: z.string(), requestText: z.string().min(8).max(4000) });
+const submitSchema = z.object({
+  projectId: z.string(), requestText: z.string().min(8).max(4000),
+  /** P0-016: optional client idempotency key; a retry reuses the first Ticket, conflicts are refused. */
+  idempotencyKey: z.string().min(1).max(300).optional(),
+});
 const clarifySchema = z.object({ answer: z.string().min(1).max(4000) });
 const decisionSchema = z.object({
   decision: z.enum(["APPROVED", "DENIED"]),
@@ -133,6 +159,22 @@ const releaseRevokeSchema = z.object({
   reason: z.string().min(1).max(2000),
 });
 
+// React text nodes remain the primary XSS boundary. The CSP is the second boundary: production
+// scripts and connections are same-origin, frames/objects are blocked, and inline style attributes
+// remain allowed only for the existing usage/progress bars and agent-depth padding.
+export const PANEL_CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 function redact(message: string): string {
   return message.replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]")
     .replace(/(?:api[_-]?key|token|secret|password|authorization)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]")
@@ -181,6 +223,7 @@ export async function buildApp(services: AppServices): Promise<FastifyInstance> 
   registerAuth(app, { auth, host: config.host, port: config.port });
   app.addHook("onSend", async (_request, reply, payload) => {
     void reply.header("x-superagent-protocol", CONTROL_PROTOCOL_VERSION);
+    void reply.header("content-security-policy", PANEL_CONTENT_SECURITY_POLICY);
     return payload;
   });
   app.addHook("preHandler", async (request) => {
@@ -232,6 +275,8 @@ export async function buildApp(services: AppServices): Promise<FastifyInstance> 
     outbox: store.listOutboxMessages(100),
     systemUsage: store.getSystemBudgetUsage(),
     features: store.getFeatureFlags(),
+    // New assistant home page: server config AND the assistant master flag. Presentation only.
+    assistantHomeV2: config.assistantHomeV2 && store.getFeatureFlags().assistant,
     agents: { active: store.listActiveAgentNodes().length, total: store.listTasks().reduce((count, task) => count + store.listAgentNodes(task.id).length, 0) },
     jobs: { active: store.listActiveBackgroundJobs().length },
   }));
@@ -480,7 +525,22 @@ export async function buildApp(services: AppServices): Promise<FastifyInstance> 
   app.post("/api/tasks", async (request, reply) => {
     const input = submitSchema.parse(request.body);
     if (!config.projects.some((project) => project.id === input.projectId)) throw new Error("Project is not registered.");
-    const { ticketId } = source.submit({ ...input, actor: request.superAgentSession.actor });
+    // P0-016: a client idempotency key becomes a deterministic event id, so a retry gets the first
+    // Ticket back. The same key with different content or a different actor is refused, never merged.
+    const actor = request.superAgentSession.actor;
+    const eventId = input.idempotencyKey
+      ? `task-${createHash("sha256").update(`${actor}:${input.projectId}:${input.idempotencyKey}`).digest("hex").slice(0, 40)}`
+      : undefined;
+    if (eventId) {
+      // Check before creating anything: a conflicting key must not even produce a Ticket.
+      const existing = (() => { try { return store.getSourceEventById(eventId); } catch { return null; } })();
+      if (existing && (existing.requestText !== input.requestText.trim() || existing.actor.id !== actor)) {
+        const conflict = new Error("Idempotency key was already used with different content.") as Error & { statusCode?: number };
+        conflict.statusCode = 409;
+        throw conflict;
+      }
+    }
+    const { ticketId } = source.submit({ ...input, actor, ...(eventId ? { eventId } : {}) });
     reply.code(202);
     if (routerCoordinator) routerCoordinator.notify();
     else void router.route(ticketId).catch((error) => {
@@ -645,6 +705,11 @@ export async function buildApp(services: AppServices): Promise<FastifyInstance> 
       dedupKey: `clarification:${randomUUID()}`, priority: 100, intent: "reroute",
     });
     store.updateTask(id, { state: "DRAFT", failureReason: null });
+    // P0-020: the answer is persisted, so the real session actor participates on the item.
+    store.recordParticipation({
+      ticketId: id, actor: request.superAgentSession.actor, kind: "participated",
+      sourceId: `clarify:${id}:${followUp.id}`, payload: { intent: "clarification" },
+    });
     if (routerCoordinator) routerCoordinator.notify();
     else void router.route(id).catch((error) => {
         store.updateTask(id, { state: "FAILED", failureReason: redact(error instanceof Error ? error.message : String(error)) });
@@ -684,6 +749,11 @@ export async function buildApp(services: AppServices): Promise<FastifyInstance> 
     store.revokeMandate(id);
     store.saveContractAndQueue(mandate);
     store.appendEvent(id, { type: "contract_canonicalized", message: "Canonical TaskContract and approval hash persisted.", data: { contractHash: mandate.contractHash, canonicalBytes: Buffer.byteLength(canonicalJson(contract)) } });
+    // P0-020: the approval succeeded, so the confirmed-by actor participates on the item.
+    store.recordParticipation({
+      ticketId: id, actor: mandate.confirmedBy, kind: "participated",
+      sourceId: `approve:${id}:${mandate.mandateId}`, payload: { approvalHash: mandate.approvalHash },
+    });
     return { ticket: store.getTask(id) };
   });
   app.post("/api/tasks/:id/cancel", async (request) => {
@@ -798,7 +868,11 @@ export async function buildApp(services: AppServices): Promise<FastifyInstance> 
   app.get("/api/settings", async () => ({
     protocolVersion: CONTROL_PROTOCOL_VERSION,
     projects: config.projects,
-    model: { provider: "upstream", name: "deepseek-v4.1-flash", roles: ["Router", "Worker", "Reviewer"] },
+    model: {
+      provider: "caopi",
+      name: process.env.PI_SUPERAGENT_MODEL?.trim() || "deepseek-v4.1-flash",
+      roles: ["Router", "Worker", "Reviewer"],
+    },
     budget: {
       activeMinutes: BUDGET_POLICY.activeMinutesCap,
       repairRounds: BUDGET_POLICY.repairRoundsCap,
@@ -930,6 +1004,671 @@ export async function buildApp(services: AppServices): Promise<FastifyInstance> 
     const projectId = typeof query.projectId === "string" ? query.projectId.trim() : "";
     return { stats: store.getAssistantTaskStats(request.superAgentSession.actor, projectId || null) };
   });
+  // P0-044..048: the new assistant-home routes. One guard: authentication first (the global
+  // hooks already enforce Origin/Host/CSRF), then the assistant master flag and the new-home
+  // server switch, then scope resolution. The actor comes from the session only; the query
+  // parameters never carry an actor. GETs do not require CSRF; the one write does.
+  const workItemQuery = new WorkItemQueryService(store);
+  const requireAssistantHomeScope = (request: { superAgentSession: { actor: string } }) => {
+    if (!store.getFeatureFlags().assistant) {
+      const error = new WorkItemQueryError("FEATURE_DISABLED", "The assistant feature is disabled.");
+      throw error;
+    }
+    if (!config.assistantHomeV2) {
+      // The new home does not exist while the server switch is off: indistinguishable from 404.
+      const error = new WorkItemQueryError("NOT_FOUND", "The assistant home is not enabled.");
+      throw error;
+    }
+    return resolveWorkItemScope({
+      actor: request.superAgentSession.actor,
+      store,
+      registeredProjectIds: config.projects.map((project) => project.id),
+    });
+  };
+  const sendWorkItemError = (reply: { code: (value: number) => { send: (body: unknown) => unknown } }, cause: unknown) => {
+    const mapped = toWorkItemErrorResponse(cause);
+    return reply.code(mapped.status).send(mapped.body);
+  };
+
+  app.get("/api/assistant/home", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const query = request.query as Record<string, string | undefined>;
+      const sessionId = query.sessionId?.trim() || undefined;
+      const projectId = query.projectId?.trim() || undefined;
+      const focusId = query.focusId?.trim() || undefined;
+      const periodParam = query.period;
+      const period = periodParam === "week" || periodParam === "lastWeek" || periodParam === "month" || periodParam === "custom"
+        ? periodParam : "today";
+      const scoped = resolveWorkItemScope({
+        actor: scope.actor, store, registeredProjectIds: config.projects.map((project) => project.id),
+        ...(sessionId ? { sessionId } : {}), ...(projectId ? { projectId } : {}),
+      });
+      return workItemQuery.getHome(scoped, {
+        period, ...(focusId ? { focusId } : {}),
+      });
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  app.get("/api/assistant/work-items", async (request, reply) => {
+    try {
+      const base = requireAssistantHomeScope(request);
+      const query = request.query as Record<string, string | undefined>;
+      const parsed = validateListQuery(query);
+      const sessionId = parsed.sessionId?.trim() || undefined;
+      const projectId = parsed.projectId?.trim() || undefined;
+      const scope = (sessionId || projectId)
+        ? resolveWorkItemScope({
+            actor: base.actor, store, registeredProjectIds: config.projects.map((project) => project.id),
+            ...(sessionId ? { sessionId } : {}), ...(projectId ? { projectId } : {}),
+          })
+        : base;
+      return workItemQuery.queryWorkItems(scope, {
+        role: parsed.role, metric: parsed.metric, period: parsed.period,
+        ...(parsed.from !== undefined ? { from: parsed.from } : {}),
+        ...(parsed.to !== undefined ? { to: parsed.to } : {}),
+        ...(parsed.state !== undefined ? { state: parsed.state } : {}),
+        ...(parsed.q !== undefined ? { q: parsed.q } : {}),
+        ...(parsed.snapshot !== undefined ? { snapshot: parsed.snapshot } : {}),
+        ...(parsed.cursor !== undefined ? { cursor: parsed.cursor } : {}),
+        limit: parsed.limit,
+      });
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  app.get("/api/assistant/work-items/:id", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const query = request.query as Record<string, string | undefined>;
+      const afterSeq = query.afterSeq && /^\d+$/.test(query.afterSeq) ? Number(query.afterSeq) : 0;
+      const limit = query.limit && /^\d+$/.test(query.limit) ? Math.min(Number(query.limit), 100) : 50;
+      const detail = workItemQuery.getWorkItemDetail(scope, id, afterSeq, limit);
+      if (!detail) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      return detail;
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  // P1-011: server-computed stop preview for a work item; never the UI's current focus.
+  const assertWorkItemInScope = (
+    scope: ReturnType<typeof requireAssistantHomeScope>,
+    itemId: string,
+  ) => {
+    const item = store.getWorkItem(itemId);
+    if (!item) return null;
+    // Reuse the exact read authorization the detail route uses. An item outside the actor's
+    // project/session scope is indistinguishable from a missing one.
+    return workItemQuery.getWorkItemDetail(scope, itemId, 0, 1) ? item : null;
+  };
+  const stopBodySchema = z.object({
+    revision: z.number().int().min(1),
+    mode: z.enum(STOP_MODES),
+    ticketIds: z.array(z.string().min(1).max(160)).max(500),
+    confirmToken: z.string().regex(/^[a-f0-9]{64}$/),
+  });
+  const stopTicket = async (ticketId: string) => {
+    try {
+      // Reuse the existing Scheduler.cancel/Worker stop path. Its success is judged from
+      // the persisted Ticket below; this adapter never fabricates a stopped result.
+      await services.scheduler.cancel(ticketId);
+    } catch {
+      // Receipt notes are persisted and returned to the browser. Never copy a worker/socket/
+      // filesystem error message across that boundary; diagnostics belong in the server log.
+      app.log.warn({ ticketId }, "scheduler_cancel_failed");
+      return {
+        ticketId, result: "failed" as const,
+        note: "scheduler_cancel_failed",
+      };
+    }
+    let state = "";
+    try { state = store.getTask(ticketId).state; } catch { /* verified as unknown below */ }
+    if (state === "CANCELLED") return { ticketId, result: "stopped" as const, note: null };
+    if (state) return { ticketId, result: "processing" as const, note: `ticket_state_${state.toLowerCase()}` };
+    return { ticketId, result: "unknown" as const, note: "ticket_not_found" };
+  };
+
+  app.get("/api/assistant/work-items/:id/stop-preview", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const preview = buildStopPreview(store, { itemId: item.id });
+      if (!preview) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      return preview;
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  // P1-007..011: confirm and execute a stop. The client never supplies a new "current set":
+  // its preview token and ID set must exactly match a fresh server preview. A stale token is
+  // rejected without creating a confirmation or touching a Ticket.
+  app.post("/api/assistant/work-items/:id/stop", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const parsed = stopBodySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: { code: "INVALID_ARGUMENT", message: "Stop confirmation requires revision, mode, ticketIds and confirmToken." },
+        });
+      }
+      const body = parsed.data;
+      const mode = body.mode as StopMode;
+
+      // A lost response or double-click must replay the immutable confirmation even though the
+      // Ticket set has changed as a consequence of that first execution.
+      const replay = store.findStopConfirmation({
+        itemId: id, revision: body.revision, mode, ticketIds: body.ticketIds,
+        confirmToken: body.confirmToken, actor: scope.actor,
+      });
+      if (replay) {
+        const execution = executeStopFurtherDispatch(store, replay, scope.actor);
+        if (!execution.ok) {
+          return reply.code(409).send({
+            error: { code: "STOP_CONFIRMATION_STALE", message: execution.reason ?? "The stop confirmation is stale." },
+            execution,
+          });
+        }
+        const outcomes = mode === "stopIncludingInFlight" && replay.ticketIds.length > 0
+          ? await executeStopInFlight(store, replay, scope.actor, stopTicket)
+          : [];
+        return {
+          execution: finalizeStopInFlightExecution(store, replay, execution, outcomes),
+          outcomes,
+          replayed: true,
+        };
+      }
+
+      const preview = buildStopPreview(store, { itemId: id });
+      if (!preview) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+
+      const expectedIds = preview.inFlightTickets.map((ticket) => ticket.ticketId);
+      const submittedIds = [...body.ticketIds].sort();
+      const expectedSorted = [...expectedIds].sort();
+      const stale = body.revision !== preview.revision
+        || body.confirmToken !== preview.confirmToken
+        || submittedIds.length !== expectedSorted.length
+        || submittedIds.some((ticketId, index) => ticketId !== expectedSorted[index]);
+      if (stale) {
+        return reply.code(409).send({
+          error: {
+            code: "STOP_CONFIRMATION_STALE",
+            message: "The work item or its in-flight Ticket set changed. Review the new preview before confirming again.",
+          },
+          preview,
+        });
+      }
+      if (mode === "stopFurtherDispatch" && preview.undispatchedStepIds.length === 0) {
+        return reply.code(409).send({
+          error: { code: "NOTHING_TO_STOP", message: "There are no undispatched steps to cancel." },
+          preview,
+        });
+      }
+      if (mode === "stopIncludingInFlight" && expectedIds.length === 0) {
+        return reply.code(409).send({
+          error: { code: "NOTHING_TO_STOP", message: "There are no in-flight Tickets to stop." },
+          preview,
+        });
+      }
+      const projectOfTicket: Record<string, string> = {};
+      for (const ticket of preview.inFlightTickets) projectOfTicket[ticket.ticketId] = preview.projectId;
+      const rejections = validateStopCommand(
+        { itemId: id, revision: body.revision, mode, ticketIds: body.ticketIds, confirmToken: body.confirmToken },
+        {
+          confirmedTicketIds: expectedIds,
+          projectOfTicket,
+          confirmedRevision: preview.revision,
+        },
+      );
+      if (rejections.length > 0) {
+        return reply.code(409).send({
+          error: { code: "STOP_CONFIRMATION_REJECTED", message: rejections[0]!.message },
+          rejections,
+          preview,
+        });
+      }
+
+      const confirmation = store.confirmStop({
+        itemId: id, revision: preview.revision, mode: mode as StopMode,
+        ticketIds: expectedIds, confirmToken: preview.confirmToken, actor: scope.actor,
+      });
+      const execution = executeStopFurtherDispatch(store, confirmation, scope.actor);
+      if (!execution.ok) {
+        const fresh = buildStopPreview(store, { itemId: id });
+        return reply.code(409).send({
+          error: { code: "STOP_CONFIRMATION_STALE", message: execution.reason ?? "The stop confirmation is stale." },
+          execution,
+          ...(fresh ? { preview: fresh } : {}),
+        });
+      }
+      const outcomes = mode === "stopIncludingInFlight" && expectedIds.length > 0
+        ? await executeStopInFlight(store, confirmation, scope.actor, stopTicket)
+        : [];
+      return {
+        execution: finalizeStopInFlightExecution(store, confirmation, execution, outcomes),
+        outcomes,
+        replayed: false,
+      };
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  // P1-010: an explicit retry is allowed only for the immutable confirmation the user already
+  // approved, and only while its latest per-ticket receipt is failed/unknown (or no attempt was
+  // persisted before a crash) and the Ticket is still in flight. A durable "processing" receipt
+  // is deliberately not retryable because the control plane cannot prove the external stop did
+  // not already happen once its response was lost.
+  app.post("/api/assistant/work-items/:id/stop/retry", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const parsed = stopBodySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: { code: "INVALID_ARGUMENT", message: "Stop retry requires revision, mode, ticketIds and confirmToken." },
+        });
+      }
+      const body = parsed.data;
+      if (body.mode !== "stopIncludingInFlight") {
+        return reply.code(409).send({
+          error: { code: "STOP_NOT_RETRYABLE", message: "Only a confirmed in-flight stop request can be retried." },
+        });
+      }
+      const confirmation = store.findStopConfirmation({
+        itemId: id, revision: body.revision, mode: body.mode,
+        ticketIds: body.ticketIds, confirmToken: body.confirmToken, actor: scope.actor,
+      });
+      if (!confirmation) {
+        return reply.code(404).send({
+          error: { code: "STOP_CONFIRMATION_NOT_FOUND", message: "No matching confirmed stop request exists." },
+        });
+      }
+      const retryable = store.retryableStopTickets(confirmation.id);
+      if (retryable.length === 0) {
+        return reply.code(409).send({
+          error: {
+            code: "STOP_NOT_RETRYABLE",
+            message: "No confirmed Ticket currently has a failed or unknown stop retryable state.",
+          },
+        });
+      }
+      const outcomes = await retryStopInFlight(store, confirmation, scope.actor, stopTicket);
+      return { outcomes, retryableBefore: retryable };
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  // P1-014/015: overall acceptance is an explicit, audited command. GET/detail refresh never
+  // executes it, and the caller supplies at most the revision they saw; the candidate set, ticket
+  // IDs, attempts and evidence always come from the database.
+  app.post("/api/assistant/work-items/:id/overall-acceptance", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const parsed = z.object({ revision: z.number().int().min(1).optional() }).strict().safeParse(request.body ?? {});
+      if (!parsed.success) {
+        return reply.code(400).send({ error: { code: "INVALID_ARGUMENT", message: "Overall acceptance accepts only an optional positive revision." } });
+      }
+      const revisions = store.listWorkItemRevisions(id);
+      const latest = revisions.at(-1)?.revision;
+      const target = parsed.data.revision ?? latest;
+      if (target === undefined || latest === undefined || target !== latest) {
+        return reply.code(409).send({ error: { code: "SNAPSHOT_STALE", message: "The requested revision is not current for this item." } });
+      }
+      const execution = executeOverallAcceptance(store, id, target);
+      return { execution };
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  // P2-002..016: review sessions, manual-open context, annotations, relocation and the audit
+  // timeline all use the authenticated work-item scope. The client never supplies the authoritative
+  // project, actor, Ticket candidate or source provenance.
+  const reviewLifecycleError = (
+    reply: { code: (value: number) => { send: (body: unknown) => unknown } },
+    reason: string,
+  ) => {
+    const notFound = new Set(["ticket_item_mismatch", "ticket_not_found", "ticket_project_mismatch", "annotation_not_found"]);
+    const forbidden = new Set(["review_session_scope_mismatch"]);
+    const status = notFound.has(reason) ? 404 : forbidden.has(reason) ? 403 : 409;
+    return reply.code(status).send({
+      error: { code: reason.toUpperCase(), message: "The review action could not be completed in the current scope.", reason },
+    });
+  };
+  const scopedReviewSession = (
+    scope: ReturnType<typeof requireAssistantHomeScope>,
+    item: NonNullable<ReturnType<typeof assertWorkItemInScope>>,
+    sessionId: string,
+  ) => {
+    const session = store.getReviewSession(sessionId);
+    if (!session || session.itemId !== item.id || session.projectId !== item.projectId
+      || session.actor !== scope.actor) return null;
+    return session;
+  };
+  const reviewSessionBodySchema = z.object({ ticketId: z.string().trim().min(1).max(160) }).strict();
+  const reviewAnnotationBodySchema = z.object({
+    sessionId: z.string().trim().min(1).max(160),
+    draft: z.object({
+      noteId: z.string().trim().min(1).max(160),
+      version: z.number().int().min(1).max(1_000_000),
+      file: z.string().trim().min(1).max(500),
+      lineRange: z.object({
+        start: z.number().int().min(1),
+        end: z.number().int().min(1),
+      }).strict(),
+      body: z.string().max(20_000),
+      source: z.string().trim().min(1).max(100),
+      createdAt: z.string().datetime(),
+    }).strict(),
+  }).strict();
+  const reviewRelocateBodySchema = z.object({ sessionId: z.string().trim().min(1).max(160) }).strict();
+  const reviewDraftEntrySchema = z.object({
+    noteId: z.string().trim().min(1).max(160),
+    version: z.number().int().min(1).max(1_000_000),
+    body: z.string().max(20_000),
+    source: z.string().trim().min(1).max(100),
+    included: z.boolean(),
+    staleReason: z.string().trim().max(160).nullable().optional(),
+  }).strict();
+  const reviewDraftBodySchema = z.object({
+    itemId: z.string().trim().min(1).max(160),
+    sessionId: z.string().trim().min(1).max(160),
+    candidate: z.string().max(160).optional(),
+    entries: z.array(reviewDraftEntrySchema).max(200),
+  }).strict();
+  const reviewSubmitBodySchema = z.object({
+    revision: z.number().int().min(1),
+    ticketId: z.string().trim().min(1).max(160),
+    reviewSessionId: z.string().trim().min(1).max(160),
+    candidate: z.string().min(1).max(160),
+    entries: z.array(reviewDraftEntrySchema).min(1).max(200),
+  }).strict();
+
+  app.post("/api/assistant/work-items/:id/review-sessions", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const parsed = reviewSessionBodySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: { code: "INVALID_ARGUMENT", message: "A mapped ticketId is required." } });
+      }
+      const project = config.projects.find((candidate) => candidate.id === item.projectId);
+      if (!project) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Project is not registered." } });
+      const result = registerReviewSessionFromTicket(store, config, project, {
+        itemId: item.id, ticketId: parsed.data.ticketId, actor: scope.actor,
+      });
+      if (!result.ok) return reviewLifecycleError(reply, result.reason);
+      reply.code(result.duplicate ? 200 : 201);
+      return { session: result.session, duplicate: result.duplicate };
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  app.get("/api/assistant/work-items/:id/review", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const project = config.projects.find((candidate) => candidate.id === item.projectId);
+      if (!project) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Project is not registered." } });
+      const query = request.query as Record<string, string | undefined>;
+      const sessionId = query.sessionId?.trim() || null;
+      const ticketId = query.ticketId?.trim() || null;
+      const context = buildReviewContext(store, config, project, {
+        itemId: item.id, actor: scope.actor, sessionId, ticketId,
+      });
+      if (sessionId && context.session?.id !== sessionId) {
+        return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Review session not found." } });
+      }
+      return context;
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  app.get("/api/assistant/work-items/:id/review-audit", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const query = request.query as Record<string, string | undefined>;
+      const limit = query.limit && /^\d+$/.test(query.limit) ? Number(query.limit) : 50;
+      const audit = buildReviewAudit(store, {
+        projectId: item.projectId,
+        itemId: item.id,
+        afterKey: query.afterKey?.trim() || null,
+        limit,
+      });
+      return audit;
+    } catch (cause) {
+      if (cause instanceof ReviewAuditCursorError) {
+        return reply.code(409).send({ error: { code: cause.code, message: cause.message } });
+      }
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  app.post("/api/assistant/work-items/:id/review-annotations", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const parsed = reviewAnnotationBodySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: { code: "INVALID_ARGUMENT", message: "A valid annotation draft and sessionId are required." } });
+      }
+      const session = scopedReviewSession(scope, item, parsed.data.sessionId);
+      if (!session) return reviewLifecycleError(reply, "review_session_scope_mismatch");
+      if (!isReviewSessionCandidateCurrent(store, config, session)) {
+        return reviewLifecycleError(reply, "review_session_stale");
+      }
+      const counts = annotationFileLineCounts(store, config, session, parsed.data.draft.file);
+      if (!counts.ok) return reviewLifecycleError(reply, counts.reason);
+      const result = importAnnotationDraft(store, {
+        ...parsed.data.draft,
+        ticketId: session.ticketId,
+        candidate: session.candidateKey,
+      }, {
+        actor: scope.actor,
+        projectId: item.projectId,
+        itemId: item.id,
+        ticketId: session.ticketId,
+        reviewSessionId: session.id,
+        fileLineCounts: counts.fileLineCounts,
+        assertCandidateCurrent: () => isReviewSessionCandidateCurrent(store, config, session),
+      });
+      if (!result.ok) return reviewLifecycleError(reply, result.reason ?? "annotation_import_failed");
+      reply.code(result.duplicate ? 200 : 201);
+      return { import: result };
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  app.post("/api/assistant/work-items/:id/review-annotations/:annotationId/relocate", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id, annotationId } = request.params as { id: string; annotationId: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const parsed = reviewRelocateBodySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: { code: "INVALID_ARGUMENT", message: "A target sessionId is required." } });
+      }
+      const target = scopedReviewSession(scope, item, parsed.data.sessionId);
+      if (target && !isReviewSessionCandidateCurrent(store, config, target)) {
+        return reviewLifecycleError(reply, "review_session_stale");
+      }
+      const result = relocateReviewAnnotation(store, config, {
+        annotationId,
+        targetSessionId: parsed.data.sessionId,
+        itemId: item.id,
+        projectId: item.projectId,
+        actor: scope.actor,
+        ...(target ? {
+          assertTargetCurrent: () => isReviewSessionCandidateCurrent(store, config, target),
+        } : {}),
+      });
+      if (!result.ok) return reviewLifecycleError(reply, result.reason);
+      return { relocation: result.relocation, noteId: result.noteId, version: result.version };
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  // P2-010: save a feedback draft for the user's confirmation. The system stores it but never
+  // auto-sends it to a Worker; edits preserve the annotation source and version.
+  app.post("/api/assistant/feedback-draft", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const parsed = reviewDraftBodySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: { code: "INVALID_ARGUMENT", message: "A valid itemId, sessionId and entries are required." } });
+      }
+      const item = assertWorkItemInScope(scope, parsed.data.itemId);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const session = scopedReviewSession(scope, item, parsed.data.sessionId);
+      if (!session) return reviewLifecycleError(reply, "review_session_scope_mismatch");
+      if (!isReviewSessionCandidateCurrent(store, config, session)) {
+        return reviewLifecycleError(reply, "review_session_stale");
+      }
+      if (parsed.data.candidate !== undefined && parsed.data.candidate !== session.candidateKey) {
+        return reviewLifecycleError(reply, "expired_candidate");
+      }
+      const normalised = normaliseReviewDraftEntries(
+        store, config, session, parsed.data.entries.map((entry) => ({
+          noteId: entry.noteId,
+          version: entry.version,
+          body: entry.body,
+          source: entry.source,
+          included: entry.included,
+          staleReason: entry.staleReason ?? null,
+        })),
+      );
+      if (!normalised.ok) return reviewLifecycleError(reply, normalised.reason);
+      const changedDuringSave = new Error("review candidate changed during draft save");
+      try {
+        const draft = store.transaction(() => {
+          if (!isReviewSessionCandidateCurrent(store, config, session)) throw changedDuringSave;
+          const saved = store.saveFeedbackDraft({
+            itemId: item.id,
+            projectId: item.projectId,
+            actor: scope.actor,
+            candidate: session.candidateKey,
+            entries: normalised.entries,
+          });
+          if (!isReviewSessionCandidateCurrent(store, config, session)) throw changedDuringSave;
+          return saved;
+        });
+        return { draft };
+      } catch (cause) {
+        if (cause === changedDuringSave) return reviewLifecycleError(reply, "review_session_stale");
+        throw cause;
+      }
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  app.post("/api/assistant/work-items/:id/feedback-submit", async (request, reply) => {
+    try {
+      const scope = requireAssistantHomeScope(request);
+      const { id } = request.params as { id: string };
+      const item = assertWorkItemInScope(scope, id);
+      if (!item) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Work item not found." } });
+      const parsed = reviewSubmitBodySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: { code: "INVALID_ARGUMENT", message: "A revision, ticketId, session, candidate and confirmed entries are required." } });
+      }
+      const reviewSession = scopedReviewSession(scope, item, parsed.data.reviewSessionId);
+      if (reviewSession && !isReviewSessionCandidateCurrent(store, config, reviewSession)) {
+        return reviewLifecycleError(reply, "review_session_stale");
+      }
+      const result = submitFeedback(store, {
+        projectId: item.projectId,
+        itemId: item.id,
+        revision: parsed.data.revision,
+        ticketId: parsed.data.ticketId,
+        reviewSessionId: parsed.data.reviewSessionId,
+        candidate: parsed.data.candidate,
+        actor: scope.actor,
+        assertCandidateCurrent: () => isReviewSessionCandidateCurrent(store, config, reviewSession!),
+        entries: parsed.data.entries.map((entry) => ({
+          noteId: entry.noteId,
+          version: entry.version,
+          body: entry.body,
+          source: entry.source,
+          included: entry.included,
+          staleReason: entry.staleReason ?? null,
+        })),
+      });
+      if (!result.ok) return reviewLifecycleError(reply, result.reason ?? "feedback_submit_failed");
+      return { result };
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
+  app.post("/api/assistant/read-cursor", async (request, reply) => {
+    try {
+      const baseScope = requireAssistantHomeScope(request);
+      const body = validateReadCursor(request.body);
+      // Decode only a server-signed token for this actor, then re-authorize the project/session
+      // named inside it against current server state. A caller cannot attach a global token to a
+      // project cursor or substitute another period/filter shape.
+      const claims = workItemQuery.readSnapshotClaims(baseScope.actor, body.snapshot);
+      if (!claims || claims.scopeKey !== body.scopeKey || claims.filters.actor !== baseScope.actor) {
+        return reply.code(409).send({ error: { code: "SNAPSHOT_STALE", message: "Snapshot is stale; refresh counts and the first page." } });
+      }
+      let scope: ReturnType<typeof requireAssistantHomeScope>;
+      try {
+        scope = resolveWorkItemScope({
+          actor: baseScope.actor,
+          store,
+          registeredProjectIds: config.projects.map((project) => project.id),
+          ...(claims.filters.projectId ? { projectId: claims.filters.projectId } : {}),
+          ...(claims.filters.sessionId ? { sessionId: claims.filters.sessionId } : {}),
+        });
+      } catch {
+        return reply.code(409).send({ error: { code: "SNAPSHOT_STALE", message: "Snapshot is stale; refresh counts and the first page." } });
+      }
+      if (scope.scopeKey !== body.scopeKey || claims.filters.projectId !== scope.projectId) {
+        return reply.code(409).send({ error: { code: "SNAPSHOT_STALE", message: "Snapshot is stale; refresh counts and the first page." } });
+      }
+      // The snapshot must still belong to the current actor/scope and be fresh; its stored
+      // watermark is the displayed upper bound the cursor may rise to.
+      const payload = workItemQuery.verifyReadSnapshot(scope, body.snapshot);
+      if (!payload) return reply.code(409).send({ error: { code: "SNAPSHOT_STALE", message: "Snapshot is stale; refresh counts and the first page." } });
+      const after = workItemQuery.applyReadCursor(scope, body.seenSeq, payload.seenSeq);
+      return { scopeKey: scope.scopeKey, seenSeq: after };
+    } catch (cause) {
+      return sendWorkItemError(reply, cause);
+    }
+  });
+
   if (existsSync(config.webDistDir)) {
     await app.register(fastifyStatic, { root: config.webDistDir, prefix: "/", cacheControl: true, maxAge: "1h" });
     app.setNotFoundHandler((request, reply) => {

@@ -47,7 +47,7 @@ const contracts = await importProduct("packages/contracts/dist/index.js");
 const { Store } = await importProduct("apps/server/dist/store/store.js");
 const { MIGRATIONS } = await importProduct("apps/server/dist/store/schema.js");
 const { RouterCoordinator } = await importProduct("apps/server/dist/router/router-coordinator.js");
-const { UpstreamRouter } = await importProduct("apps/server/dist/router/router.js");
+const { CaopiRouter } = await importProduct("apps/server/dist/router/router.js");
 const { compileContract } = await importProduct("apps/server/dist/domain/policy.js");
 const { Scheduler } = await importProduct("apps/server/dist/scheduler/scheduler.js");
 const { buildApp } = await importProduct("apps/server/dist/app.js");
@@ -139,7 +139,7 @@ function approvedRunningFixture(label) {
       tokenLimit: 200000,
       roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 },
     },
-    model: { provider: "upstream", name: "deepseek-v4.1-flash" },
+    model: { provider: "caopi", name: "deepseek-v4.1-flash" },
     remoteWrite: false,
     productionAccess: false,
   };
@@ -739,7 +739,7 @@ await check("S09", "Router continuity receives only authorized cross-Ticket summ
       port: modelServer.port,
       issueSystemToken: () => ({ token: "t".repeat(40), expiresAt: new Date(Date.now() + 60000).toISOString() }),
     };
-    const router = new UpstreamRouter(store, broker, [project]);
+    const router = new CaopiRouter(store, broker, [project]);
     await router.propose(current.id, { systemCategory: "router" });
     const captured = modelServer.captured();
     assert.ok(captured);
@@ -832,7 +832,7 @@ await check("S11", "Router text cannot approve Mandates, change Policy, or execu
       port: modelServer.port,
       issueSystemToken: () => ({ token: "t".repeat(40), expiresAt: new Date(Date.now() + 60000).toISOString() }),
     };
-    const router = new UpstreamRouter(store, broker, [project]);
+    const router = new CaopiRouter(store, broker, [project]);
     await assert.rejects(
       () => router.propose(ticket.id, { systemCategory: "router" }),
       /Unrecognized key|invalid/i,

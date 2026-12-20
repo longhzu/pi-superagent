@@ -86,7 +86,7 @@ async function startPlane() {
   // live credential in an artifact, and the broker would reject it the moment anything tried to use it.
   mkdirSync(path.join(controlHome, "control", "agent"), { recursive: true });
   writeFileSync(path.join(controlHome, "control", "agent", "auth.json"),
-    JSON.stringify({ upstream: { type: "api_key", key: "NOT-A-REAL-CREDENTIAL-panel-surface-probe" } }), { mode: 0o600 });
+    JSON.stringify({ caopi: { type: "api_key", key: "NOT-A-REAL-CREDENTIAL-panel-surface-probe" } }), { mode: 0o600 });
   writeFileSync(path.join(sourcePath, "src", "calc.js"), "export function add(a, b) { return a + b; }\n");
   // Conditional so a retry over the same run directory cannot fail on "nothing to commit", and so a repo left
   // half-made by a previous attempt is completed rather than re-initialised.
@@ -204,7 +204,7 @@ async function main({ check, dependency, summarize }) {
       acceptance: [{ id: "A1", text: "passes", required: true }],
       baseCommit: "a".repeat(40), policyVersion: "s49-v1",
       budget: { activeMinutes: 10, repairRounds: 1, tokenLimit: 200_000, roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 } },
-      model: { provider: "upstream", name: "unreachable-in-this-gate" }, remoteWrite: false, productionAccess: false,
+      model: { provider: "caopi", name: "unreachable-in-this-gate" }, remoteWrite: false, productionAccess: false,
     },
     confirmedBy: "Administrator", confirmedAt: new Date().toISOString(),
   });

@@ -133,7 +133,7 @@ function validateA25(evidence, problems, id = "A25") {
   check(evidence?.status === "PASS", "status must be PASS.");
   check(matrixHasPass(evidence, "A25"), "matrix A25 must be PASS.");
   check(evidence?.modelExecuted === true, "modelExecuted must be true.");
-  check(evidence?.realRequest?.provider === "upstream", "real request provider must be upstream.");
+  check(evidence?.realRequest?.provider === "caopi", "real request provider must be caopi.");
   check(evidence?.realRequest?.model === "deepseek-v4.1-flash", "real request model must be deepseek-v4.1-flash.");
   check(evidence?.realRequest?.responseStatus === 200, "real request responseStatus must be 200.");
   check(hasSha256(evidence?.realRequest?.responseBodySha256), "real response body needs a SHA-256.");
@@ -288,7 +288,7 @@ function validateOsEvidence(evidence) {
     addIf(problems, "A02", evidence?.probe?.a02?.piRead?.security?.canaryPlaintextInGateLog === false, "gate log must not contain canary plaintext.");
     addIf(problems, "A02", evidence?.probe?.a02?.piRead?.security?.canaryPlaintextInPiSession === false, "Pi session must not contain canary plaintext.");
     addIf(problems, "A02", broker?.status === "PASS" && broker.simulated === false && broker.evidenceKind === "target_a02_real_model_broker", "A02 must use a real isolated Broker.");
-    addIf(problems, "A02", isApprovedTargetHost(broker?.host) && broker?.provider === "upstream" && broker?.model === "deepseek-v4.1-flash", "A02 Broker host, provider, and model must match the target.");
+    addIf(problems, "A02", isApprovedTargetHost(broker?.host) && broker?.provider === "caopi" && broker?.model === "deepseek-v4.1-flash", "A02 Broker host, provider, and model must match the target.");
     addIf(problems, "A02", broker?.modelExecuted === true && broker.completedRealRequestCount >= 1 && broker.allUsageReal === true, "A02 must complete a real model request and persist non-simulated usage.");
     addIf(problems, "A02", broker?.requestCount >= 1 && broker.requestCount === asArray(broker?.brokerAudit).length, "A02 Broker request audit must be complete.");
     addIf(problems, "A02", broker?.usageRecordCount >= 1 && broker.usageRecordCount === asArray(broker?.usageRecords).length, "A02 Broker usage records must be complete.");

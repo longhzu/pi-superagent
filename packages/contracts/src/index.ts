@@ -27,6 +27,14 @@ export type ModelRole = "Router" | "Worker" | "Reviewer";
 export type ExecutorKind = "pi" | "codex" | "claude" | "opencode";
 export type ExecutorProfileStatus = "VERIFIED" | "UNVERIFIED" | "UNSUPPORTED";
 export type ExecutorPurpose = "worker" | "reviewer";
+export * from "./work-items.js";
+export * from "./goal-ambiguity.js";
+export * from "./stop.js";
+export * from "./overall-acceptance.js";
+export * from "./notification.js";
+export * from "./review.js";
+export * from "./annotation.js";
+
 export const CONTROL_PROTOCOL_VERSION = "0.2" as const;
 export type ControlProtocolVersion = typeof CONTROL_PROTOCOL_VERSION;
 

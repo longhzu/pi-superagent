@@ -297,7 +297,7 @@ function projectConfig(sourcePath, runDirectory) {
     activeMinutes: 30,
     repairRounds: 3,
     tokenLimit: 200_000,
-    model: { provider: "upstream", name: acceptanceModel },
+    model: { provider: "caopi", name: acceptanceModel },
   };
 }
 
@@ -305,7 +305,7 @@ function createWorkerAgentConfig(config, port) {
   const agentDirectory = path.join(config.workerHome, "agent");
   mkdirSync(agentDirectory, { recursive: true });
   const models = JSON.parse(readFileSync(path.join(productRoot, "deployment", "worker-models.json"), "utf8"));
-  models.providers.upstream.baseUrl = `http://127.0.0.1:${port}/v1`;
+  models.providers.caopi.baseUrl = `http://127.0.0.1:${port}/v1`;
   writeFileSync(path.join(agentDirectory, "models.json"), `${JSON.stringify(models, null, 2)}\n`, { mode: 0o600 });
   const settings = readFileSync(path.join(productRoot, "deployment", "worker-settings.json"), "utf8");
   writeFileSync(path.join(agentDirectory, "settings.json"), settings, { mode: 0o600 });
@@ -422,7 +422,7 @@ async function main() {
   const { Store } = await importProduct("apps/server/dist/store/store.js");
   const { PanelAuth } = await importProduct("apps/server/dist/security/auth.js");
   const { ModelBroker } = await importProduct("apps/server/dist/broker/model-broker.js");
-  const { UpstreamRouter } = await importProduct("apps/server/dist/router/router.js");
+  const { CaopiRouter } = await importProduct("apps/server/dist/router/router.js");
   const { RouterCoordinator } = await importProduct("apps/server/dist/router/router-coordinator.js");
   const { NamedPipeWorkerClient } = await importProduct("apps/server/dist/worker/worker-client.js");
   const { WorkspaceManager } = await importProduct("apps/server/dist/workspace/workspace-manager.js");
@@ -511,7 +511,7 @@ async function main() {
     broker.setAgentRuntime(agents);
     const delivery = new DeliveryService(config, store, workspaces, worker, broker);
     scheduler = new Scheduler(config, store, worker, broker, workspaces, delivery, agents, config.workerSlots);
-    const router = new UpstreamRouter(store, broker, config.projects);
+    const router = new CaopiRouter(store, broker, config.projects);
     routerCoordinator = new RouterCoordinator(store, router, 250, 20);
     app = await buildApp({ config, store, auth, router, routerCoordinator, scheduler, agents });
     await app.listen({ host: config.host, port: config.port });

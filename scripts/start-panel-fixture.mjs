@@ -40,7 +40,7 @@ await new Promise((resolve) => upstream.listen(0, "127.0.0.1", resolve));
 const address = upstream.address();
 const control = path.join(fixture, "var", "control");
 mkdirSync(path.join(control, "agent"), { recursive: true });
-writeFileSync(path.join(control, "agent", "auth.json"), JSON.stringify({ upstream: { type: "api_key", key: "panel-fixture-not-a-real-credential" } }), { mode: 0o600 });
+writeFileSync(path.join(control, "agent", "auth.json"), JSON.stringify({ caopi: { type: "api_key", key: "panel-fixture-not-a-real-credential" } }), { mode: 0o600 });
 const projectsPath = path.join(fixture, "projects.yaml");
 writeFileSync(projectsPath, stringify({ schemaVersion: "0.1", projects: [{
   id: "panel-demo", name: "Panel Demo", sourcePath: source, policyVersion: "fixture-v1", allowedRoots: ["src", "test"],

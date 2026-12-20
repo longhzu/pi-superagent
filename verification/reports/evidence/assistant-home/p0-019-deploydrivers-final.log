@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/source/acceptance/deployment-drivers.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  21:02:46
+   Duration  2.18s (tests 99%, import 1%)
+
+exit=0

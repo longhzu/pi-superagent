@@ -1208,4 +1208,314 @@ export const MIGRATIONS: Array<{ version: number; sql: string }> = [
         ('assistantOrchestrator', 1, datetime('now'));
     `,
   },
+  {
+    // P0-012: the work-item ledger (01-ARCHITECTURE.md section 4). Five logical tables added after
+    // v24 without touching any earlier migration: one user goal per statistics unit, confirmed
+    // revisions, ticket mapping, a unified append-only event sequence, and per-actor read cursors.
+    // Times are UTC ISO; IDs and foreign keys are TEXT. No sample data, no cross-project foreign keys.
+    version: 25,
+    sql: `
+      CREATE TABLE work_items (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        owner_actor TEXT,
+        origin_kind TEXT NOT NULL CHECK (origin_kind IN ('assistant_plan','source_event','task','manual')),
+        origin_key TEXT NOT NULL,
+        title TEXT NOT NULL,
+        original_request TEXT,
+        source_message_id TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE (project_id, origin_kind, origin_key)
+      );
+      CREATE INDEX work_items_owner_idx ON work_items(owner_actor, project_id, created_at, id);
+
+      CREATE TABLE work_item_revisions (
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        revision INTEGER NOT NULL,
+        plan_id TEXT UNIQUE REFERENCES assistant_plans(id),
+        goal TEXT NOT NULL,
+        acceptance_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        change_reason TEXT,
+        PRIMARY KEY (item_id, revision)
+      );
+
+      CREATE TABLE work_item_tickets (
+        ticket_id TEXT PRIMARY KEY REFERENCES tasks(id),
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        revision INTEGER NOT NULL,
+        step_id TEXT,
+        role TEXT NOT NULL CHECK (role IN ('standalone','step','integration')),
+        attempt INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        UNIQUE (item_id, revision, step_id, attempt)
+      );
+      CREATE INDEX work_item_tickets_item_idx ON work_item_tickets(item_id, revision, step_id, attempt);
+
+      CREATE TABLE work_item_events (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        revision INTEGER NOT NULL,
+        actor TEXT,
+        kind TEXT NOT NULL,
+        occurred_at TEXT NOT NULL,
+        source_kind TEXT NOT NULL,
+        source_id TEXT NOT NULL,
+        payload_json TEXT,
+        UNIQUE (source_kind, source_id, kind)
+      );
+      CREATE INDEX work_item_events_item_idx ON work_item_events(item_id, seq);
+      CREATE INDEX work_item_events_actor_idx ON work_item_events(actor, kind, occurred_at, item_id);
+
+      CREATE TABLE work_item_reads (
+        actor TEXT NOT NULL,
+        scope_key TEXT NOT NULL,
+        last_seen_seq INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (actor, scope_key)
+      );
+    `,
+  },
+  {
+    // P1-003: a recoverable draft for an ambiguous goal plus one unresolved clarification action.
+    // The authoritative confirmed revision and step progress stay untouched; a draft is never counted
+    // as a new goal, confirmed version or progress. One open draft per session; repeats reuse it.
+    version: 26,
+    sql: `
+      CREATE TABLE goal_drafts (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL REFERENCES assistant_sessions(id),
+        project_id TEXT,
+        actor TEXT NOT NULL,
+        original_request TEXT NOT NULL,
+        question TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('OPEN','ANSWERED','CANCELLED')),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX goal_drafts_open_idx ON goal_drafts(actor, project_id, status);
+    `,
+  },
+  {
+    // P1-007: the server-persisted stop confirmation binding a revision, mode and ticket ID set.
+    // A client cannot self-report the current set; a changed set requires re-confirmation.
+    version: 27,
+    sql: `
+      CREATE TABLE stop_confirmations (
+        id TEXT PRIMARY KEY,
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        revision INTEGER NOT NULL,
+        mode TEXT NOT NULL CHECK (mode IN ('stopFurtherDispatch','stopIncludingInFlight')),
+        ticket_ids_json TEXT NOT NULL,
+        confirm_token TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX stop_confirmations_item_idx ON stop_confirmations(item_id, revision);
+    `,
+  },
+  {
+    // P1-010: append-only per-ticket stop receipts. History is never overwritten by a later
+    // state; the latest receipt per ticket is derived by ordering, and only still-retryable
+    // Tickets (unknown/failed and still in flight) may be retried.
+    version: 28,
+    sql: `
+      CREATE TABLE ticket_stop_receipts (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticket_id TEXT NOT NULL,
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        revision INTEGER NOT NULL,
+        confirmation_id TEXT NOT NULL REFERENCES stop_confirmations(id),
+        result TEXT NOT NULL CHECK (result IN ('stopped','processing','failed','unknown')),
+        note TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX ticket_stop_receipts_ticket_idx ON ticket_stop_receipts(ticket_id, seq);
+      CREATE INDEX ticket_stop_receipts_confirmation_idx ON ticket_stop_receipts(confirmation_id, ticket_id);
+    `,
+  },
+  {
+    // P1-013: the frozen candidate set at the start of an overall acceptance. Re-verification
+    // reads the same frozen version; the frozen version is never mutated afterwards.
+    version: 29,
+    sql: `
+      CREATE TABLE overall_acceptance_freezes (
+        id TEXT PRIMARY KEY,
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        revision INTEGER NOT NULL,
+        candidate_json TEXT NOT NULL,
+        frozen_at TEXT NOT NULL
+      );
+      CREATE INDEX overall_acceptance_freezes_item_idx ON overall_acceptance_freezes(item_id, revision);
+    `,
+  },
+  {
+    // P1-018: a transactional notification outbox. The message is written in the same transaction
+    // as the business fact; a rollback removes it with the fact. The unique dedup key makes a
+    // repeated fact produce one message. No secret enters the message body.
+    version: 30,
+    sql: `
+      CREATE TABLE notification_outbox (
+        id TEXT PRIMARY KEY,
+        dedup_key TEXT NOT NULL UNIQUE,
+        recipient TEXT NOT NULL,
+        channel TEXT NOT NULL CHECK (channel IN ('panel','email','webhook')),
+        target_item_id TEXT,
+        target_ticket_id TEXT,
+        fact_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('QUEUED','SENT','FAILED','UNKNOWN')),
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX notification_outbox_state_idx ON notification_outbox(state, created_at);
+    `,
+  },
+  {
+    // P2-003: one review session per ticket candidate commit. Replaying the same candidate returns
+    // the same session; a new finalHead/tree creates a new version and marks the old one stale.
+    // No admin cookie or key is stored; the host path is never the cross-system primary key.
+    version: 31,
+    sql: `
+      CREATE TABLE review_sessions (
+        id TEXT PRIMARY KEY,
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        ticket_id TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        host_id TEXT NOT NULL,
+        workspace_id TEXT NOT NULL,
+        base_commit TEXT NOT NULL,
+        final_head TEXT NOT NULL,
+        final_tree TEXT,
+        candidate_kind TEXT NOT NULL CHECK (candidate_kind IN ('committed','uncommitted')),
+        description_version INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL CHECK (status IN ('current','stale','closed')),
+        created_at TEXT NOT NULL,
+        UNIQUE (ticket_id, final_head)
+      );
+      CREATE INDEX review_sessions_item_idx ON review_sessions(item_id, status);
+    `,
+  },
+  {
+    // P2-008: idempotent annotation import. The unique dedup key makes a replayed note add no row;
+    // an edited body under the same note id is a new version and never overwrites a confirmed one.
+    version: 32,
+    sql: `
+      CREATE TABLE annotation_imports (
+        id TEXT PRIMARY KEY,
+        note_id TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        ticket_id TEXT NOT NULL,
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        project_id TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        candidate TEXT NOT NULL,
+        file TEXT NOT NULL,
+        line_start INTEGER NOT NULL,
+        line_end INTEGER NOT NULL,
+        body TEXT NOT NULL,
+        source TEXT NOT NULL,
+        dedup_key TEXT NOT NULL UNIQUE,
+        confirmed INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX annotation_imports_note_idx ON annotation_imports(note_id, candidate);
+    `,
+  },
+  {
+    // P2-010: a feedback draft held for the user's confirmation. The system stores it but never
+    // auto-sends it to a Worker; edits preserve the annotation source and version.
+    version: 33,
+    sql: `
+      CREATE TABLE feedback_drafts (
+        id TEXT PRIMARY KEY,
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        project_id TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        candidate TEXT NOT NULL,
+        entries_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX feedback_drafts_item_idx ON feedback_drafts(item_id, actor);
+    `,
+  },
+  {
+    // P2-013: the paired local connector and its short-term, revocable review-description grants.
+    // Pi never hands the admin cookie to the connector; a grant binds host/ticket/revision/expiry
+    // and the action set, and expires or revokes immediately on change.
+    version: 34,
+    sql: `
+      CREATE TABLE connector_pairs (
+        id TEXT PRIMARY KEY,
+        host_id TEXT NOT NULL,
+        label TEXT NOT NULL,
+        token_hash TEXT NOT NULL,
+        revoked INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE review_grants (
+        id TEXT PRIMARY KEY,
+        pair_id TEXT NOT NULL REFERENCES connector_pairs(id),
+        project_id TEXT NOT NULL,
+        item_id TEXT NOT NULL REFERENCES work_items(id),
+        ticket_id TEXT NOT NULL,
+        revision INTEGER NOT NULL,
+        host_id TEXT NOT NULL,
+        actions_json TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        revoked INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX review_grants_item_idx ON review_grants(item_id, ticket_id);
+    `,
+  },
+  {
+    // The first connector implementation exposed the grant row id as its bearer credential and
+    // did not check whether the parent pair had been revoked. Keep the additive migration
+    // forward-only: old grants are explicitly revoked, and all new grants carry a hash of a
+    // random bearer token rather than a look-up identifier.
+    version: 35,
+    sql: `
+      ALTER TABLE review_grants ADD COLUMN token_hash TEXT;
+      UPDATE review_grants SET revoked=1 WHERE token_hash IS NULL;
+      CREATE UNIQUE INDEX review_grants_token_hash_idx ON review_grants(token_hash)
+        WHERE token_hash IS NOT NULL;
+    `,
+  },
+  {
+    // P1-019: dispatch claims are durable leases. A dispatcher can claim a queued message once;
+    // an expired lease becomes UNKNOWN instead of being resent after a possible external side
+    // effect. FAILED messages can be re-queued explicitly and then claimed by a later pass.
+    version: 36,
+    sql: `
+      ALTER TABLE notification_outbox ADD COLUMN lease_owner TEXT;
+      ALTER TABLE notification_outbox ADD COLUMN lease_expires_at TEXT;
+      ALTER TABLE notification_outbox ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;
+      CREATE INDEX notification_outbox_lease_idx ON notification_outbox(state, lease_expires_at, created_at);
+    `,
+  },
+  {
+    // P2-008 hardening: keep every imported annotation bound to the exact review session that
+    // authorised its candidate, rather than re-deriving provenance from mutable ticket state.
+    version: 37,
+    sql: `
+      ALTER TABLE annotation_imports ADD COLUMN review_session_id TEXT REFERENCES review_sessions(id);
+      CREATE INDEX annotation_imports_session_idx ON annotation_imports(review_session_id, ticket_id, candidate);
+    `,
+  },
+  {
+    // P2-003/P2-005: an uncommitted candidate has no immutable commit to identify it. Its review
+    // session therefore keeps the current HEAD for display in head_commit, while the existing
+    // unique final_head key carries the persisted workspace fingerprint. The base tree, fingerprint
+    // and complete changed-file list are stored with the session so re-opening it does not depend
+    // on re-reading mutable working-tree state.
+    version: 38,
+    sql: `
+      ALTER TABLE review_sessions ADD COLUMN head_commit TEXT;
+      ALTER TABLE review_sessions ADD COLUMN base_tree TEXT;
+      ALTER TABLE review_sessions ADD COLUMN workspace_fingerprint TEXT;
+      ALTER TABLE review_sessions ADD COLUMN files_json TEXT;
+      UPDATE review_sessions SET head_commit = final_head WHERE head_commit IS NULL;
+    `,
+  },
 ];

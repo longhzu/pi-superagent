@@ -1,0 +1,19 @@
+
+> @superagent/web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  23:38:48
+   Duration  229ms (tests 45%, transform 34%, import 13%, worker 8%)
+
+exit=0
+
+> @superagent/web@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+typecheck exit=0

@@ -103,7 +103,7 @@ function runDriver(scenario: string, env: Record<string, string> = {}): Outcome 
   writeFileSync(path.join(productRoot, "apps", "server", "dist", "index.js"), PANEL_STUB);
   writeFileSync(path.join(productRoot, "apps", "worker-agent", "scripts", "worker-host.mjs"), WORKER_STUB);
   writeFileSync(path.join(productRoot, "deployment", "worker-models.json"),
-    `${JSON.stringify({ providers: { upstream: { baseUrl: "http://127.0.0.1:1/v1" } } })}\n`);
+    `${JSON.stringify({ providers: { caopi: { baseUrl: "http://127.0.0.1:1/v1" } } })}\n`);
   writeFileSync(path.join(productRoot, "deployment", "worker-settings.json"), "{}\n");
   writeFileSync(requestLog, "");
   const authFile = path.join(root, "auth.json");

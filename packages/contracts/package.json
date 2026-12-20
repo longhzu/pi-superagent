@@ -9,6 +9,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./annotation-clipboard": {
+      "types": "./src/annotation-clipboard.ts",
+      "default": "./dist/annotation-clipboard.js"
     }
   },
   "scripts": {

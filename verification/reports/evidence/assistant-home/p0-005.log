@@ -1,0 +1,19 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/work-item-period.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  06:31:23
+   Duration  637ms (transform 93%, import 4%, tests 2%, worker 1%)
+
+exit=0
+
+> @superagent/server@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+typecheck exit=0

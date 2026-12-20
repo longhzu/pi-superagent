@@ -118,7 +118,7 @@ async function main() {
   const panelPort = await freePort();
   const brokerPort = await freePort();
   const models = JSON.parse(readFileSync(path.join(productRoot, "deployment", "worker-models.json"), "utf8"));
-  models.providers.upstream.baseUrl = `http://127.0.0.1:${brokerPort}/v1`;
+  models.providers.caopi.baseUrl = `http://127.0.0.1:${brokerPort}/v1`;
   writeFileSync(path.join(workerHome, "agent", "models.json"), `${JSON.stringify(models, null, 2)}\n`, { mode: 0o600 });
   writeFileSync(path.join(workerHome, "agent", "settings.json"), readFileSync(path.join(productRoot, "deployment", "worker-settings.json"), "utf8"), { mode: 0o600 });
   writeFileSync(projectsPath, [

@@ -15,7 +15,7 @@ import { canonicalJson } from "@superagent/contracts";
  * deployment that hot-swapped an exhausted upstream produced contracts naming a model no call ever used -
  * and the scheduler's own guard rejected any harness that tried to record the truth.
  */
-export const DEFAULT_UPSTREAM_MODEL: ModelBinding = { provider: "upstream", name: "deepseek-v4.1-flash" };
+export const DEFAULT_UPSTREAM_MODEL: ModelBinding = { provider: "caopi", name: "deepseek-v4.1-flash" };
 
 /**
  * The single declaration of what the budget fence is.

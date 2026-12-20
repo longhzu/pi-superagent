@@ -610,7 +610,7 @@ function bindDeliveredTicketToThread(
     commands: [{ id: "check", label: "Check", executable: process.execPath, args: ["--version"], timeoutMs: 30_000 }],
     acceptance: proposal.acceptance, baseCommit: REHEARSAL_HEAD_SHA, policyVersion: "m3-acceptance",
     budget: { activeMinutes: 30, repairRounds: 5, tokenLimit: 200_000, roleReservations: { Router: 20_000, Worker: 150_000, Reviewer: 30_000 } },
-    model: { provider: "upstream", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
+    model: { provider: "caopi", name: "deepseek-v4.1-flash" }, remoteWrite: false, productionAccess: false,
   };
   const mandate = createMandate({
     mandateId: randomUUID(), contract, confirmedBy: "Administrator", confirmedAt: new Date().toISOString(),

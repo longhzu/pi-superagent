@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/annotation-relocate.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  04:14:53
+   Duration  200ms (transform 65%, import 21%, worker 8%, tests 6%, environment 1%)
+
+test exit=0

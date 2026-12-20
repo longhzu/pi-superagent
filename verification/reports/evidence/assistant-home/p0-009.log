@@ -1,0 +1,14 @@
+
+> @superagent/server@0.1.0 test
+> vitest run src/assistant/work-item-snapshot.test.ts
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/server
+
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  06:35:29
+   Duration  206ms (transform 63%, import 22%, tests 8%, worker 6%, environment 1%)
+
+exit=0

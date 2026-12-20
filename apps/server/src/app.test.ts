@@ -15,7 +15,7 @@ import type { ProposalRouter } from "./router/router.js";
 import type { Scheduler } from "./scheduler/scheduler.js";
 import type { SharedMemoryLike } from "./memory/shared-memory.js";
 
-async function fixture() {
+async function fixture(env: NodeJS.ProcessEnv = {}) {
   const root = mkdtempSync(path.join(tmpdir(), "superagent-app-"));
   const source = path.join(root, "source");
   mkdirSync(path.join(source, "src"), { recursive: true });
@@ -31,7 +31,7 @@ async function fixture() {
   };
   mkdirSync(path.join(root, "config"), { recursive: true });
   writeFileSync(path.join(root, "config", "projects.yaml"), stringify({ schemaVersion: "0.1", projects: [project] }));
-  const config = loadConfig({ rootDir: root, env: { PI_SUPERAGENT_HOME: path.join(root, "var") } });
+  const config = loadConfig({ rootDir: root, env: { PI_SUPERAGENT_HOME: path.join(root, "var"), ...env } });
   const store = new Store(path.join(config.dataDir, "control.db"));
   const auth = new PanelAuth(path.join(config.controlDir, "bootstrap.secret"), "Administrator");
   const router: ProposalRouter = { route: async (ticketId) => {
@@ -59,6 +59,120 @@ async function fixture() {
   });
   return { app, config, store, post, postLegacy, get, headers };
 }
+
+describe("assistant home v2 flag precedence", () => {
+  it("is off by default, needs the server variable, and loses to the assistant master flag", async () => {
+    const off = await fixture();
+    try {
+      const overview = await off.get("/api/overview");
+      assert.equal(overview.statusCode, 200);
+      assert.equal(overview.json().assistantHomeV2, false, "unset means the old page");
+    } finally { await off.app.close(); }
+
+    const on = await fixture({ PI_SUPERAGENT_ASSISTANT_HOME_V2: "1" });
+    try {
+      assert.equal(on.config.assistantHomeV2, true);
+      const overview = await on.get("/api/overview");
+      assert.equal(overview.json().assistantHomeV2, true, "variable 1 with the assistant flag on enables the new page");
+      on.store.setFeatureFlag("assistant", false);
+      const masterOff = await on.get("/api/overview");
+      assert.equal(masterOff.json().assistantHomeV2, false, "the assistant master flag has priority");
+    } finally { await on.app.close(); }
+
+    const zero = await fixture({ PI_SUPERAGENT_ASSISTANT_HOME_V2: "0" });
+    try {
+      const overview = await zero.get("/api/overview");
+      assert.equal(overview.json().assistantHomeV2, false, "explicit 0 keeps the old page");
+    } finally { await zero.app.close(); }
+  });
+});
+
+describe("panel security headers", () => {
+  it("sets a restrictive same-origin CSP without allowing inline or third-party scripts", async () => {
+    const instance = await fixture();
+    try {
+      const response = await instance.app.inject({
+        method: "GET",
+        url: "/api/health",
+        headers: { host: "127.0.0.1:4317", origin: "http://127.0.0.1:4317" },
+      });
+      assert.equal(response.statusCode, 200);
+      const csp = String(response.headers["content-security-policy"] ?? "");
+      assert.match(csp, /default-src 'self'/);
+      assert.match(csp, /script-src 'self'/);
+      assert.match(csp, /object-src 'none'/);
+      assert.match(csp, /frame-ancestors 'none'/);
+      assert.doesNotMatch(csp, /script-src[^;]*(?:unsafe-inline|unsafe-eval|https?:|\*)/);
+    } finally {
+      await instance.app.close();
+    }
+  });
+});
+
+describe("direct task creation registers a verifiable source (P0-016)", () => {
+  it("registers one standalone item, reuses retries and refuses conflicting keys", async () => {
+    const { app, store, post } = await fixture();
+    try {
+      const first = await post("/api/tasks", { projectId: "demo", requestText: "Prevent duplicate orders in checkout", idempotencyKey: "key-1" });
+      assert.equal(first.statusCode, 202, first.body);
+      const ticketId = first.json().ticket.id as string;
+      const retry = await post("/api/tasks", { projectId: "demo", requestText: "Prevent duplicate orders in checkout", idempotencyKey: "key-1" });
+      assert.equal(retry.statusCode, 202);
+      assert.equal(retry.json().ticket.id, ticketId, "a retry reuses the first Ticket");
+      const conflict = await post("/api/tasks", { projectId: "demo", requestText: "A completely different goal", idempotencyKey: "key-1" });
+      assert.equal(conflict.statusCode, 409, conflict.body);
+      const items = store.listWorkItemsByProject("demo");
+      assert.equal(items.length, 1, "exactly one work item for the idempotent creation");
+      assert.equal(items[0]!.ownerActor, "Administrator");
+      assert.equal(items[0]!.originKind, "source_event");
+      assert.equal(items[0]!.originalRequest, "Prevent duplicate orders in checkout");
+      // The old task response shape is unchanged.
+      assert.equal(typeof first.json().ticket, "object");
+    } finally { await app.close(); }
+  });
+});
+
+describe("explicit participation on real decisions (P0-020)", () => {
+  it("records the session actor when an approval succeeds and not when it is refused", async () => {
+    const { app, store, post } = await fixture();
+    try {
+      // A plan-step Ticket so the mapped item exists.
+      const session = store.openAssistantSession({ scope: "project", projectId: "demo", actor: "Administrator", registeredProjectIds: ["demo"] });
+      const { plan, steps } = store.createAssistantPlan({
+        sessionId: session.id, projectId: "demo", actor: "Administrator", title: "Ship it", summary: "One step.",
+        steps: [{ stepKey: "implement", title: "Implement", instruction: "Do the implementation work.", purpose: "implementation", dependsOn: [] }],
+      });
+      const { LocalPanelSource } = await import("./source/local-panel-source.js");
+      const source = new LocalPanelSource(store);
+      const submitted = source.submit({
+        projectId: "demo", requestText: "Do the implementation work for the plan step.", actor: "Administrator",
+        eventId: `assistant-plan-${plan.id}-implement`,
+        metadata: { createdBy: "assistant", sessionId: session.id, planId: plan.id, stepId: steps[0]!.id, stepKey: "implement" },
+      });
+      const ticketId = submitted.ticketId;
+      const item = (store.db.prepare("SELECT item_id FROM work_item_tickets WHERE ticket_id=?").get(ticketId) as { item_id: string }).item_id;
+      // Approve the mapped Ticket through the real route.
+      const proposal: TaskProposal = {
+        goal: "Exercise participation", audience: "Operators", includedScope: ["src"], excludedScope: [],
+        allowedRoots: ["src"], commandIds: ["check"],
+        acceptance: [{ id: "A1", text: "Check passes", required: true }],
+        risks: [], ambiguities: [], steps: ["Implement"],
+      };
+      store.saveProposal(ticketId, proposal);
+      store.updateTask(ticketId, { state: "AWAITING_CONFIRMATION" });
+      const approved = await post(`/api/tasks/${ticketId}/approve`, proposal);
+      assert.equal(approved.statusCode, 200, approved.body);
+      const events = store.listWorkItemEvents({ itemId: item, kind: "participated" });
+      assert.equal(events.length, 1);
+      assert.equal(events[0]!.actor, "Administrator");
+      // A refused decision (wrong state) records nothing new.
+      store.updateTask(ticketId, { state: "QUEUED" });
+      const refused = await post(`/api/tasks/${ticketId}/approve`, proposal);
+      assert.ok(refused.statusCode >= 400);
+      assert.equal(store.listWorkItemEvents({ itemId: item, kind: "participated" }).length, 1);
+    } finally { await app.close(); }
+  });
+});
 
 describe("Local Panel workflow", () => {
   it("exposes incidents and a machine view that S49 and S50 were missing entirely", async () => {

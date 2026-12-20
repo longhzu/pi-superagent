@@ -1,0 +1,55 @@
+
+> pi-superagent-mvp@0.1.0 typecheck
+> npm run typecheck --workspaces --if-present
+
+
+> @superagent/server@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @superagent/web@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @superagent/worker-agent@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @superagent/contracts@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+typecheck exit=0
+
+> @superagent/web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 C:/PiArcaWork/pi-superagent/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  26 passed (26)
+   Start at  23:58:34
+   Duration  1.29s (environment 86%, tests 6%, import 5%, transform 2%, worker 1%)
+
+web test exit=0
+
+> @superagent/contracts@0.1.0 test
+> node --test --experimental-strip-types test/*.test.ts
+
+✔ canonical JSON sorts recursively and rejects invalid values (1.2513ms)
+✔ mandate binds contract, approver, time, policy and base (2.5756ms)
+✔ enums are frozen and complete (1.9024ms)
+✔ compiles an empty home response (0.1909ms)
+✔ compiles an empty list page and a step-less item (0.2339ms)
+✔ compiles a detail with evidence and activities (0.2189ms)
+✔ read-cursor request shape (0.1951ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 140.7948
+contracts test exit=0

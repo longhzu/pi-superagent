@@ -198,7 +198,7 @@ try {
       tokenLimit: 200000,
       roleReservations: { Router: 20000, Worker: 150000, Reviewer: 30000 },
     },
-    model: { provider: "upstream", name: "gpt-6-astra" },
+    model: { provider: "caopi", name: "gpt-6-astra" },
     remoteWrite: false,
     productionAccess: false,
   };
