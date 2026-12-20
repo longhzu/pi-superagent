@@ -4,11 +4,10 @@
 // prints the secret, session cookie, or CSRF token.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { pathToFileURL } from "node:url";
 
 const DEFAULT_API = "http://127.0.0.1:4317";
 const DEFAULT_SECRET = "/var/lib/pi-superagent/control/panel/bootstrap.secret";
@@ -266,7 +265,16 @@ async function main() {
   process.stdout.write(`${JSON.stringify(result)}\n`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+function isEntryPoint() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(new URL(import.meta.url)) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) {
   main().catch((error) => {
     const message = error instanceof Error ? error.message : "Production bridge failed.";
     process.stderr.write(`Pi SuperAgent production bridge: ${message}\n`);
